@@ -1,4 +1,4 @@
-# sbartify
+# HumBarker
 
 macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 以上是 Liquid Glass）、SwiftUI 設定面板，沒有第三方套件；聲音由 Spotify 官方的 [Soloist](https://developer.spotify.com/documentation/soloist) 播放。非官方專案，與 Spotify 無關，僅供個人非商業使用。
 
@@ -6,7 +6,7 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
 
 ## 編譯
 
-    scripts/build-app.sh        # 產生 dist/sbartify.app
+    scripts/build-app.sh        # 產生 dist/HumBarker.app
     swift test --parallel       # 用假的 Soloist 測試，不需要帳號
 
 檢查畫面和記憶體（在背景進行，不會顯示視窗）：先 `scripts/build-app.sh --mock`，再 `scripts/scenes.sh 輸出資料夾 [--dark | --memory]`。
@@ -25,7 +25,7 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
 
 key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Client ID 連結 Spotify 的 Web API。在設定面板的「搜尋和歌單」按「設定」：
 
-1. 按「複製網址並打開網頁」建立自己的 app，在 Redirect URI 貼上（`sbartify://callback`）。
+1. 按「複製網址並打開網頁」建立自己的 app，在 Redirect URI 貼上（`humbarker://callback`）。
 2. 複製 Client ID，回來按「貼上並連結」，在瀏覽器登入並允許。不需要 Client secret。
 
 搜尋框空著時，會列出最近搜尋後點過的 3 個（只存在這台 Mac，可以清除）、最近播放的 3 首，然後是歌單。

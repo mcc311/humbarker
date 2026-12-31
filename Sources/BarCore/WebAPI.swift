@@ -63,8 +63,8 @@ public enum WebAPIError: LocalizedError, Equatable {
 @MainActor
 public final class WebAPI {
     public typealias Send = @Sendable (URLRequest) async throws -> (Data, URLResponse)
-    public static let scheme = "sbartify"
-    public static let redirect = "sbartify://callback"
+    public static let scheme = "humbarker"
+    public static let redirect = "humbarker://callback"
     public private(set) var lastSongs: [Music] = []
     private static let scopes = "playlist-read-private playlist-read-collaborative user-library-read user-modify-playback-state user-read-recently-played user-library-modify user-read-playback-state"
 

@@ -54,9 +54,9 @@ final class WebAPITests: XCTestCase {
         server.answers[tokenPath] = [grant("one", refresh: "r1")]
         let api = WebAPI(file: file, send: { try await server.send($0) })
         let login = api.login(clientID: id), asked = query(login.url)
-        XCTAssertEqual(asked["redirect_uri"], "sbartify://callback")
+        XCTAssertEqual(asked["redirect_uri"], "humbarker://callback")
         XCTAssertEqual(asked["code_challenge_method"], "S256")
-        try await api.finish(login, with: URL(string: "sbartify://callback?code=c%2B1&state=\(asked["state"]!)")!)
+        try await api.finish(login, with: URL(string: "humbarker://callback?code=c%2B1&state=\(asked["state"]!)")!)
         XCTAssertTrue(api.isConnected)
         XCTAssertTrue(body(server.requests[0]).contains("code=c%2B1"))
         XCTAssertFalse(body(server.requests[0]).contains("client_secret"))
@@ -72,7 +72,7 @@ final class WebAPITests: XCTestCase {
         let api = WebAPI(file: file, send: { try await server.send($0) })
         let login = api.login(clientID: id), state = query(login.url)["state"]!
         for (answer, expected) in [("code=c&state=other", WebAPIError.login), ("code=c", .login), ("error=access_denied&state=\(state)", .denied)] {
-            do { try await api.finish(login, with: URL(string: "sbartify://callback?\(answer)")!); XCTFail(answer) }
+            do { try await api.finish(login, with: URL(string: "humbarker://callback?\(answer)")!); XCTFail(answer) }
             catch { XCTAssertEqual(error as? WebAPIError, expected, answer) }
         }
         XCTAssertTrue(server.requests.isEmpty)
@@ -177,7 +177,7 @@ final class WebAPITests: XCTestCase {
         server.answers = [tokenPath: [(200, "{\"access_token\":\"a\",\"expires_in\":0,\"refresh_token\":\"r1\"}"), grant("b", refresh: "r2")],
                           "/v1/me/library/contains": [(200, "[true]")]]
         let login = api.login(clientID: id)
-        try await api.finish(login, with: URL(string: "sbartify://callback?code=c&state=\(query(login.url)["state"]!)")!)
+        try await api.finish(login, with: URL(string: "humbarker://callback?code=c&state=\(query(login.url)["state"]!)")!)
         XCTAssertFalse(api.needsNewLogin)
         let liked = try await api.isLiked("spotify:track:1")
         XCTAssertTrue(liked)
