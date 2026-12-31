@@ -49,20 +49,20 @@ enum Dog {
 
     /// Ducks, jumps up with a bark, and the note sways away. Played in a circle.
     static let barking: [NSImage] = [
-        Pose(crouch: 20, mouth: 0.1, noteSize: 0.7, noteShift: -12),
-        Pose(crouch: 52, mouth: 0, noteSize: 0.6, noteShift: 6),
-        Pose(crouch: 64, mouth: 0.25, noteSize: 0.55, noteShift: 0),
-        Pose(crouch: 0, mouth: 1, noteSize: 0.88, noteShift: 6, barks: true),
-        Pose(crouch: -8, mouth: 1, noteSize: 1.02, noteShift: 14, barks: true),
-        Pose(crouch: 0, mouth: 0.7, noteSize: 1.1, noteShift: -12),
-        Pose(crouch: 6, mouth: 0.4, noteSize: 0.95, noteShift: 14),
-        Pose(crouch: 10, mouth: 0.2, noteSize: 0.82, noteShift: -14),
-    ].map { image($0, width: 25) }
+        Pose(crouch: 20, mouth: 0.1, noteSize: 0.95, noteShift: -16),
+        Pose(crouch: 52, mouth: 0, noteSize: 0.85, noteShift: 10),
+        Pose(crouch: 64, mouth: 0.25, noteSize: 0.85, noteShift: -6),
+        Pose(crouch: 0, mouth: 1, noteSize: 1.15, noteShift: 14, barks: true),
+        Pose(crouch: -8, mouth: 1, noteSize: 1.3, noteShift: 28, barks: true),
+        Pose(crouch: 0, mouth: 0.7, noteSize: 1.35, noteShift: -18),
+        Pose(crouch: 6, mouth: 0.4, noteSize: 1.2, noteShift: 16),
+        Pose(crouch: 10, mouth: 0.2, noteSize: 1.05, noteShift: -18),
+    ].map { image($0, width: size.width) }
 
     /// For people who asked macOS for less motion.
     static var still: NSImage { barking[4] }
 
-    static let size = NSSize(width: 25, height: 18)
+    static let size = NSSize(width: 28, height: 18)
 
     /// Keeps a place in the button for what moves over it.
     static func blank(width: CGFloat, describedAs text: String) -> NSImage {
@@ -114,8 +114,8 @@ enum Dog {
         if pose.barks { barks().forEach { stroke($0, 42) } }
         guard pose.noteSize > 0 else { return }
         let grow = NSAffineTransform()
-        grow.translateX(by: 752 + pose.noteShift, yBy: 158); grow.scale(by: pose.noteSize); grow.translateX(by: -766, yBy: -160); grow.concat()
-        let n = note(); n.0.fill(); stroke(n.1, 40)
+        grow.translateX(by: 812 + pose.noteShift, yBy: 185); grow.scale(by: pose.noteSize); grow.translateX(by: -766, yBy: -160); grow.concat()
+        let n = note(); n.0.fill(); stroke(n.0, 10); stroke(n.1, 50)
     }
 
     static func render(_ width: Int, _ height: Int, units: CGFloat, _ draw: @MainActor () -> Void) -> NSBitmapImageRep {
