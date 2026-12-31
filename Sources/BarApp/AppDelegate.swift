@@ -18,8 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settings: SettingsWindow!
     private(set) var api: WebAPI!
     private var playTask: Task<Void, Never>?
-    private(set) var barkingDog: BarkingDog?
-    private(set) var longTitle: ScrollingTitle?
+    private(set) lazy var stage = MenuBarStage(item)
     private(set) var model: SettingsModel!
     private var nowPlaying: NowPlaying!
     private let network = LocalNetwork()
@@ -97,45 +96,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         default: network.stop()
         }
         let failed = if case .failed = engine.phase { true } else { false }
-        showItem(barks: player.isPlayingHere && !failed, title: model.showsTitle && player.isPlayingHere && !failed ? player.title : "")
-        if failed { item.button?.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: appName) }
-        item.button?.appearsDisabled = !player.isPlayingHere && engine.isSetUp && !failed
+        if failed { stage.warn() } else {
+            stage.show(song: player.isPlayingHere ? model.showsTitle ? player.title : "" : nil, isDimmed: engine.isSetUp)
+        }
         item.button?.toolTip = player.title.isEmpty ? appName : "\(player.title) — \(player.artist)"
         if defaults.object(forKey: "volume") as? Int != engine.volume { defaults.set(engine.volume, forKey: "volume") }
         self.player?.refresh()
         panel?.fit()
         settings.refresh()
         nowPlaying.refresh()
-    }
-
-    // MARK: Menu bar
-
-    /// The dog barks while music plays here. People who asked macOS for less motion get a still dog and a shortened title.
-    private func showItem(barks: Bool, title: String) {
-        guard let button = item.button else { return }
-        let moves = barks && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, isLong = ScrollingTitle.isLong(title), scrolls = moves && isLong, gap: CGFloat = 6
-        if !moves { barkingDog?.removeFromSuperview(); barkingDog = nil } else if barkingDog == nil {
-            let dog = BarkingDog()
-            button.addSubview(dog)
-            barkingDog = dog
-        }
-        if longTitle?.title != (scrolls ? title : nil) {
-            longTitle?.removeFromSuperview()
-            longTitle = scrolls ? ScrollingTitle(title) : nil
-            if let longTitle { button.addSubview(longTitle) }
-        }
-        let width = Dog.size.width + (scrolls ? gap + ScrollingTitle.width : 0), text = scrolls ? "\(appName)，\(title)" : appName
-        // A new picture is costly, so only when it differs.
-        if !moves { button.image = barks ? Dog.still : Dog.quiet }
-        else if button.image?.size.width != width || button.image?.accessibilityDescription != text || button.image === Dog.still { button.image = Dog.blank(width: width, describedAs: text) }
-        var short = title
-        if isLong { while !short.isEmpty, ScrollingTitle.isLong(short + "…") { short.removeLast() }; short += "…" }
-        let shown = title.isEmpty || scrolls ? "" : " " + short
-        if button.title != shown { button.title = shown }
-
-        guard moves, let place = (button.cell as? NSButtonCell)?.imageRect(forBounds: button.bounds), place.width > 0 else { return }
-        barkingDog?.setFrameOrigin(NSPoint(x: place.minX, y: place.midY - Dog.size.height / 2))
-        if let longTitle { longTitle.setFrameOrigin(NSPoint(x: place.minX + Dog.size.width + gap, y: (place.midY - longTitle.bounds.height / 2).rounded())) }
     }
 
     /// The newest choice wins. Goes on when the panel closes.
