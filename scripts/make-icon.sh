@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 cat > "$work/main.swift" <<'S'
 import AppKit
+let appName = ""
 for size in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let picture = Dog.render(size * scale, size * scale, units: 1024) { Dog.icon() }

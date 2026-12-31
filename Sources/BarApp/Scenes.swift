@@ -78,6 +78,9 @@ enum Scenes {
                 await until { engine.phase == .ready }
                 engine.play()
                 await pause(1); memory("playing, nothing opened")
+                let before = clock()
+                await pause(8)
+                print(String(format: "cpu %.2f%% while playing", (clock() - before) / 8 * 100))
                 let small = app.makePlayer(), first = Stage(small); await pause(1); first.save(nil); memory("capsule open")
                 small.toggleDrawer(); await pause(1); first.save(nil); memory("drawer open"); first.close()
                 await pause(1); memory("panel closed")
@@ -92,7 +95,9 @@ enum Scenes {
                 await settings("old-login")
                 return NSApp.terminate(nil)
             }
-            try? (Dog.menuBarImage.representations[1] as? NSBitmapImageRep)?.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "0-menubar.png"))
+            for (name, dog) in [("quiet", Dog.quiet), ("barking", Dog.still)] {
+                try? (dog.representations[1] as? NSBitmapImageRep)?.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "0-menubar-\(name).png"))
+            }
             await panel("1-start"); await settings("1-start")
             engine.install()
             await settings("2-downloading")
@@ -187,6 +192,12 @@ enum Scenes {
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         _ = withUnsafeMutablePointer(to: &info) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) } }
         print("memory \(info.phys_footprint / 1_048_576) MB:", label)
+    }
+
+    /// Seconds of processor time so far.
+    private static func clock() -> Double {
+        var usage = rusage(); getrusage(RUSAGE_SELF, &usage)
+        return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
     }
 
     private static func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }

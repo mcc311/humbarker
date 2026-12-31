@@ -6,15 +6,16 @@ enum Dog {
     private static func P(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: x, y: y) }
     static func line(_ a: NSPoint, _ b: NSPoint) -> NSBezierPath { let p = NSBezierPath(); p.move(to: a); p.line(to: b); return p }
     static func stroke(_ p: NSBezierPath, _ w: CGFloat) { p.lineWidth = w; p.lineCapStyle = .round; p.lineJoinStyle = .round; p.stroke() }
-    static func torso() -> NSBezierPath {
+    static func torso(mouth: CGFloat = 1) -> NSBezierPath {
+        func jaw(_ shut: NSPoint, _ open: NSPoint) -> NSPoint { P(shut.x + (open.x - shut.x) * mouth, shut.y + (open.y - shut.y) * mouth) }
         let p = NSBezierPath()
         p.move(to: P(262,300))
         p.curve(to: P(104,372), controlPoint1: P(180,300), controlPoint2: P(110,300))
         p.curve(to: P(190,474), controlPoint1: P(98,440), controlPoint2: P(130,474))
         p.line(to: P(340,474))
-        p.curve(to: P(424,322), controlPoint1: P(410,474), controlPoint2: P(430,400))
-        p.line(to: P(524,322))
-        p.curve(to: P(540,256), controlPoint1: P(566,322), controlPoint2: P(576,272))
+        p.curve(to: jaw(P(424,290), P(424,322)), controlPoint1: P(410,474), controlPoint2: P(430,400))
+        p.line(to: jaw(P(524,266), P(524,322)))
+        p.curve(to: jaw(P(588,168), P(540,256)), controlPoint1: jaw(P(570,262), P(566,322)), controlPoint2: jaw(P(600,210), P(576,272)))
         p.line(to: P(466,216))
         p.line(to: P(584,152))
         p.curve(to: P(556,86), controlPoint1: P(620,128), controlPoint2: P(598,76))
@@ -31,33 +32,87 @@ enum Dog {
         let s = NSBezierPath(); s.move(to: P(774,210)); s.line(to: P(774,52)); s.curve(to: P(836,146), controlPoint1: P(788,92), controlPoint2: P(842,96)); return (h, s)
     }
 
-    /// For the menu bar: black on clear, so that macOS can colour it.
-    static let menuBarImage: NSImage = {
-        let size = NSSize(width: 25, height: 18), image = NSImage(size: size)
+    // MARK: Menu bar
+
+    /// One moment of the dog. Lengths are in drawing units.
+    struct Pose {
+        var crouch: CGFloat = 0
+        /// 0 is closed and 1 is a full bark.
+        var mouth: CGFloat = 0
+        var noteSize: CGFloat = 0
+        var noteShift: CGFloat = 0
+        var barks = false
+    }
+
+    /// Quiet, with nothing to its right.
+    static let quiet = image(Pose(), width: 19)
+
+    /// Ducks, jumps up with a bark, and the note sways away. Played in a circle.
+    static let barking: [NSImage] = [
+        Pose(crouch: 20, mouth: 0.1, noteSize: 0.7, noteShift: -12),
+        Pose(crouch: 52, mouth: 0, noteSize: 0.6, noteShift: 6),
+        Pose(crouch: 64, mouth: 0.25, noteSize: 0.55, noteShift: 0),
+        Pose(crouch: 0, mouth: 1, noteSize: 0.88, noteShift: 6, barks: true),
+        Pose(crouch: -8, mouth: 1, noteSize: 1.02, noteShift: 14, barks: true),
+        Pose(crouch: 0, mouth: 0.7, noteSize: 1.1, noteShift: -12),
+        Pose(crouch: 6, mouth: 0.4, noteSize: 0.95, noteShift: 14),
+        Pose(crouch: 10, mouth: 0.2, noteSize: 0.82, noteShift: -14),
+    ].map { image($0, width: 25) }
+
+    /// For people who asked macOS for less motion.
+    static var still: NSImage { barking[4] }
+
+    /// Keeps the place while the moving dog is drawn over it.
+    static let blank: NSImage = {
+        let image = NSImage(size: NSSize(width: 25, height: 18), flipped: false) { _ in true }
+        image.isTemplate = true
+        image.accessibilityDescription = appName
+        return image
+    }()
+
+    /// Black on clear, so that macOS can colour it.
+    private static func image(_ pose: Pose, width: CGFloat) -> NSImage {
+        let size = NSSize(width: width, height: 18), image = NSImage(size: size)
         for scale in [1, 2] {
-            let picture = render(Int(size.width) * scale, Int(size.height) * scale, units: 880, glyph)
+            let picture = render(Int(width) * scale, 18 * scale, units: width * 35.2) { glyph(pose) }
             picture.size = size
             image.addRepresentation(picture)
         }
         image.isTemplate = true
+        image.accessibilityDescription = appName
         return image
-    }()
+    }
 
-    static func glyph() {
+    static func glyph(_ pose: Pose) {
         let context = NSGraphicsContext.current!, move = NSAffineTransform()
         move.translateX(by: 14, yBy: 6); move.scale(by: 0.97); move.concat()
+        NSColor.black.set()
+        // The feet stay where they are, and the knees go out when it ducks.
+        let down = pose.crouch, knee = max(0, down) * 0.7
+        for (top, foot, out) in [(P(172, 470 + down), P(138, 588), -knee), (P(366, 466 + down), P(372, 588), knee)] {
+            let leg = NSBezierPath()
+            leg.move(to: top); leg.line(to: P((top.x + foot.x) / 2 + out, (top.y + foot.y) / 2)); leg.line(to: foot)
+            stroke(leg, 46)
+        }
+        NSGraphicsContext.saveGraphicsState()
+        let lower = NSAffineTransform(); lower.translateX(by: 0, yBy: down); lower.concat()
         let tail = NSBezierPath()
         tail.move(to: P(112, 352)); tail.curve(to: P(84, 196), controlPoint1: P(16, 330), controlPoint2: P(4, 214))
-        NSColor.black.set()
-        legs.forEach { stroke($0, 46) }; stroke(tail, 46); stroke(torso(), 76)
+        let body = torso(mouth: pose.mouth)
+        stroke(tail, 46); stroke(body, 76)
         // The outline keeps its outer half only.
-        context.compositingOperation = .clear; torso().fill(); context.compositingOperation = .sourceOver
+        context.compositingOperation = .clear; body.fill(); context.compositingOperation = .sourceOver
         NSColor.black.set()
+        if pose.mouth < 0.35 { stroke(line(P(484, 212), P(580, 176)), 26) }
         stroke(ear(), 40); ear().fill()
         NSBezierPath(ovalIn: NSRect(x: 548, y: 62, width: 74, height: 66)).fill()
         NSBezierPath(ovalIn: NSRect(x: 412, y: 160, width: 48, height: 48)).fill()
         stroke(line(P(404, 116), P(456, 138)), 24)
-        barks().forEach { stroke($0, 42) }
+        NSGraphicsContext.restoreGraphicsState()
+        if pose.barks { barks().forEach { stroke($0, 42) } }
+        guard pose.noteSize > 0 else { return }
+        let grow = NSAffineTransform()
+        grow.translateX(by: 752 + pose.noteShift, yBy: 158); grow.scale(by: pose.noteSize); grow.translateX(by: -766, yBy: -160); grow.concat()
         let n = note(); n.0.fill(); stroke(n.1, 40)
     }
 

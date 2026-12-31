@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settings: SettingsWindow!
     private(set) var api: WebAPI!
     private var playTask: Task<Void, Never>?
+    private var barkingDog: BarkingDog?
     private(set) var model: SettingsModel!
     private var nowPlaying: NowPlaying!
     private let network = LocalNetwork()
@@ -94,18 +95,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .starting: break
         default: network.stop()
         }
-        Dog.menuBarImage.accessibilityDescription = appName
         let failed = if case .failed = engine.phase { true } else { false }
-        item.button?.image = failed ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: appName) : Dog.menuBarImage
+        showDog(barks: player.isPlayingHere && !failed)
+        if failed { item.button?.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: appName) }
         item.button?.appearsDisabled = !player.isPlayingHere && engine.isSetUp && !failed
         let title = model.showsTitle && player.isPlayingHere ? player.title : ""
         item.button?.title = title.isEmpty ? "" : " " + (title.count > 28 ? title.prefix(27) + "…" : title)
+        if let button = item.button { button.layoutSubtreeIfNeeded(); barkingDog?.follow(button) }
         item.button?.toolTip = player.title.isEmpty ? appName : "\(player.title) — \(player.artist)"
         if defaults.object(forKey: "volume") as? Int != engine.volume { defaults.set(engine.volume, forKey: "volume") }
         self.player?.refresh()
         panel?.fit()
         settings.refresh()
         nowPlaying.refresh()
+    }
+
+    // MARK: The dog
+
+    /// Barks while music plays here, and stands still for people who asked macOS for less motion.
+    private func showDog(barks: Bool) {
+        guard let button = item.button else { return }
+        let moves = barks && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        button.image = moves ? Dog.blank : barks ? Dog.still : Dog.quiet
+        if !moves { barkingDog?.removeFromSuperview(); barkingDog = nil } else if barkingDog == nil {
+            let dog = BarkingDog()
+            button.addSubview(dog)
+            barkingDog = dog
+        }
     }
 
     /// The newest choice wins. Goes on when the panel closes.
