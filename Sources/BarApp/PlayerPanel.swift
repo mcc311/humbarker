@@ -72,7 +72,6 @@ final class PlayerPanel: NSViewController {
         searchButton = RoundButton("magnifyingglass", "搜尋和音量", 14, side: 30, target: self, action: #selector(toggleDrawer))
         searchButton.keyEquivalent = "f"
         searchButton.keyEquivalentModifierMask = .command
-        previousButton.isHidden = true
 
         setupButton = NSButton(title: "", target: self, action: #selector(tapSetup))
         setupButton.controlSize = .large
@@ -313,7 +312,6 @@ final class PlayerPanel: NSViewController {
             extras = []
         }
         for item in distances { item.constraint.constant = opens ? item.open : item.alone }
-        previousButton.isHidden = !opens
         searchButton.isHidden = opens && showsTop
         showUnfoldButton()
         (view.window as? GlassPanel)?.fit()

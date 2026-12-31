@@ -80,9 +80,35 @@ enum Scenes {
                 await pause(1); memory("playing, nothing opened")
                 engine.next(); await pause(2)
                 print("button", app.item.button!.bounds, "dog", app.stage.dog?.frame as Any, "title", app.stage.title?.frame as Any)
-                engine.pause(); await pause(0.3); print("button leaving", app.item.button!.bounds.width, app.stage.dog != nil)
-                await pause(1.5); print("button quiet", app.item.button!.bounds.width, app.stage.dog == nil, app.item.button!.image === Dog.quiet)
-                engine.play(); await pause(2); print("button again", app.item.button!.bounds.width, app.stage.dog != nil)
+                // Where the dog is on the screen, and whether it ever jumps.
+                @MainActor func watch(_ name: String, _ seconds: Double, _ act: @MainActor () -> Void) async {
+                    let window = app.item.button!.window!, end = Date().addingTimeInterval(seconds)
+                    var last: CGFloat?, jump: CGFloat = 0, turns = 0, way: CGFloat = 0, hidden = 0, track: [Int] = []
+                    act()
+                    while Date() < end {
+                        await pause(0.008)
+                        guard let dog = app.stage.dog, !dog.isHidden else { hidden += 1; continue }
+                        // Both from what is drawn: the view and its animation arrive there together.
+                        guard let view = dog.layer?.presentation(), let ink = view.sublayers?.first else { continue }
+                        let shift = ink.value(forKeyPath: "transform.translation.x") as? CGFloat ?? 0
+                        let x = window.frame.minX + view.frame.minX + shift
+                        if let last, abs(x - last) > 0.3 {
+                            jump = max(jump, abs(x - last))
+                            let new: CGFloat = x > last ? 1 : -1
+                            if new != way { turns += 1; way = new; track.append(Int(last)) }
+                        }
+                        last = x
+                    }
+                    print("button \(name): largest step \(Int(jump)), moves \(turns), from \(track) to \(Int(last ?? 0)), hidden \(hidden * 8) ms, width \(app.item.length)")
+                }
+                let stage = app.stage, song = engine.player.title
+                await watch("pause", 2.5) { engine.pause() }
+                await watch("play", 2.5) { engine.play() }
+                for name in ["Hey Jude", "A Much Longer Title Than Before 很長的歌名", "Hi", ""] { await watch("song \(name.count)", 1.8) { stage.show(song: name, isDimmed: true) } }
+                await watch("song again", 1.8) { stage.show(song: song, isDimmed: true) }
+                await watch("nervous pause", 3) { Task { for quick in [nil, song, nil, song, nil] as [String?] { stage.show(song: quick, isDimmed: true); await pause(0.12) } } }
+                await watch("play from short", 2) { stage.show(song: "Hi", isDimmed: true) }
+                await watch("longer", 2) { stage.show(song: song, isDimmed: true) }
                 let before = clock()
                 await pause(8)
                 print(String(format: "cpu %.2f%% while playing", (clock() - before) / 8 * 100))
