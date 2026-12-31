@@ -42,3 +42,7 @@ key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Cl
 - 搜尋和歌單的登入存在 `account.json`（只有自己的帳號能讀），180 天後要重新連結。Spotify 官方編輯的歌單看不到曲目，但可以整張播放。
 - key 直接交給 Soloist 保存，資料在 `~/Library/Application Support/dev.local.menubar-player`。
 - 改名只要改 `app.env` 的 `APP_NAME`。公開發佈前應該換名：Spotify 的政策不允許容易混淆的名稱，也禁止轉發 Soloist。
+
+## 發佈
+
+第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。

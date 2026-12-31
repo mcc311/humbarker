@@ -1,9 +1,10 @@
 #!/bin/bash
 # 編譯並組成 .app。加上 --mock 會做出測試版（用假的 Soloist）。
+# OUT 是輸出資料夾；SIGN_ID 是 Developer ID 憑證，沒給就只做本機簽章。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source app.env
-out=dist; flags=(); id="$BUNDLE_ID"; scratch=.build
+out=${OUT:-dist}; flags=(); id="$BUNDLE_ID"; scratch=.build
 if [[ "${1:-}" == "--mock" ]]; then out=dist/mock; flags=(-Xswiftc -DMOCK_ENGINE); id="$BUNDLE_ID.mock"; scratch=.build/mock; fi
 swift build -c release --product BarApp --scratch-path "$scratch" -Xswiftc -Osize ${flags[@]+"${flags[@]}"}
 bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
@@ -26,5 +27,6 @@ set_key LSMinimumSystemVersion -string 14.0
 set_key LSUIElement -bool true
 set_key NSLocalNetworkUsageDescription -string "讓手機的 Spotify 找到這台 Mac 並完成配對。"
 /usr/bin/plutil -insert NSBonjourServices -json '["_spotify-connect._tcp"]' "$plist"
-codesign --force --sign - --options runtime "$app"
+if [[ -n "${SIGN_ID:-}" ]]; then codesign --force --timestamp --options runtime --sign "$SIGN_ID" "$app"
+else codesign --force --sign - --options runtime "$app"; fi
 du -sh "$app"
