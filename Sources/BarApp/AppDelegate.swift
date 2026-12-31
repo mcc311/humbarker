@@ -94,8 +94,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .starting: break
         default: network.stop()
         }
+        Dog.menuBarImage.accessibilityDescription = appName
         let failed = if case .failed = engine.phase { true } else { false }
-        item.button?.image = NSImage(systemSymbolName: failed ? "exclamationmark.triangle" : "music.note", accessibilityDescription: appName)
+        item.button?.image = failed ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: appName) : Dog.menuBarImage
         item.button?.appearsDisabled = !player.isPlayingHere && engine.isSetUp && !failed
         let title = model.showsTitle && player.isPlayingHere ? player.title : ""
         item.button?.title = title.isEmpty ? "" : " " + (title.count > 28 ? title.prefix(27) + "…" : title)

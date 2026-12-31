@@ -92,6 +92,7 @@ enum Scenes {
                 await settings("old-login")
                 return NSApp.terminate(nil)
             }
+            try? (Dog.menuBarImage.representations[1] as? NSBitmapImageRep)?.representation(using: .png, properties: [:])?.write(to: folder.appending(path: "0-menubar.png"))
             await panel("1-start"); await settings("1-start")
             engine.install()
             await settings("2-downloading")

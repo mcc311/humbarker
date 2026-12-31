@@ -7,6 +7,7 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
 ## 編譯
 
     scripts/build-app.sh        # 產生 dist/HumBarker.app
+    scripts/make-icon.sh        # 改了 Dog.swift 的狗之後，重畫 app 圖示
     swift test --parallel       # 用假的 Soloist 測試，不需要帳號
 
 檢查畫面和記憶體（在背景進行，不會顯示視窗）：先 `scripts/build-app.sh --mock`，再 `scripts/scenes.sh 輸出資料夾 [--dark | --memory]`。
@@ -19,7 +20,7 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
 2. **取得你的 key**：按「打開網頁」登入 Spotify，按「Generate API Key」並複製，回來按「貼上並繼續」。不用建立 app，也不用填 redirect URI。
 3. **在手機選這台 Mac**：手機連同一個 Wi-Fi，在 Spotify 的裝置清單選這台 Mac。
 
-之後點 menubar 的音符會出現一條小膠囊：封面、歌名、播放、下一首和進度。按放大鏡（或 ⌘F）往下展開：最上面是搜尋和歌單（第一個是喜歡的歌曲），播放移到下面，多出上一首、愛心、隨機、循環、播放裝置和音量（點喇叭圖示）；滑鼠移到進度條會顯示時間；設定在展開後右下角的「⋯」，或在膠囊上按右鍵。還沒連結搜尋時，放大鏡會是向下箭頭，展開後的「加上搜尋和歌單…」按 × 就不再顯示。
+之後點 menubar 的小狗會出現一條小膠囊：封面、歌名、播放、下一首和進度。按放大鏡（或 ⌘F）往下展開：最上面是搜尋和歌單（第一個是喜歡的歌曲），播放移到下面，多出上一首、愛心、隨機、循環、播放裝置和音量（點喇叭圖示）；滑鼠移到進度條會顯示時間；設定在展開後右下角的「⋯」，或在膠囊上按右鍵。還沒連結搜尋時，放大鏡會是向下箭頭，展開後的「加上搜尋和歌單…」按 × 就不再顯示。
 
 ### 搜尋和歌單（選用）
 

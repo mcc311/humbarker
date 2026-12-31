@@ -8,7 +8,8 @@ if [[ "${1:-}" == "--mock" ]]; then out=dist/mock; flags=(-Xswiftc -DMOCK_ENGINE
 swift build -c release --product BarApp --scratch-path "$scratch" -Xswiftc -Osize ${flags[@]+"${flags[@]}"}
 bin=$(swift build -c release --scratch-path "$scratch" --show-bin-path)
 app="$out/$APP_NAME.app"
-rm -rf "$app"; mkdir -p "$app/Contents/MacOS"
+rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp Resources/AppIcon.icns "$app/Contents/Resources/"
 cp "$bin/BarApp" "$app/Contents/MacOS/$APP_NAME"
 strip -x "$app/Contents/MacOS/$APP_NAME"
 plist="$app/Contents/Info.plist"
@@ -17,6 +18,7 @@ set_key() { /usr/bin/plutil -insert "$1" "$2" "$3" "$plist"; }
 set_key CFBundleName -string "$APP_NAME"
 set_key CFBundleExecutable -string "$APP_NAME"
 set_key CFBundleIdentifier -string "$id"
+set_key CFBundleIconFile -string AppIcon
 set_key CFBundlePackageType -string APPL
 set_key CFBundleShortVersionString -string "$VERSION"
 set_key CFBundleVersion -string "$VERSION"
