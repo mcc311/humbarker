@@ -78,6 +78,8 @@ enum Scenes {
                 await until { engine.phase == .ready }
                 engine.play()
                 await pause(1); memory("playing, nothing opened")
+                engine.next(); await pause(2)
+                print("button", app.item.button!.bounds, "dog", app.barkingDog?.frame as Any, "title", app.longTitle?.frame as Any)
                 let before = clock()
                 await pause(8)
                 print(String(format: "cpu %.2f%% while playing", (clock() - before) / 8 * 100))

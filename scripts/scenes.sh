@@ -27,7 +27,7 @@ if [[ "${2:-}" == "--memory" ]]; then # 已經設定好的狀態，只量記憶�
   export MOCK_DAILY=1; built=$(date +%s); dir="$support/builds/2.1.0-$built"
   mkdir -p "$dir"; cp "$work/soloist" "$dir/"; echo k > "$support/data/key"; touch "$support/key-saved" "$support/paired"
   echo "{\"version\": \"2.1.0\", \"built\": $((built - 978307200))}" > "$support/build.json"
-  echo "{\"cover\": \"file://$work/cover.png\"}" > "$support/data/mock.json"
+  echo "{\"cover\": \"file://$work/cover.png\", \"suffix\": \" — 一個很長很長的歌名用來檢查跑馬燈 (feat. Somebody Else)\"}" > "$support/data/mock.json"
   echo '{"clientID": "mock", "refreshToken": "r"}' > "$support/account.json"
 fi
 MOCK_COVER="$work/cover.png" MOCK_ARCHIVE="$work/a.tar.gz" MOCK_SCENES="$out" "dist/mock/$APP_NAME.app/Contents/MacOS/$APP_NAME"

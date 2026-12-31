@@ -62,13 +62,15 @@ enum Dog {
     /// For people who asked macOS for less motion.
     static var still: NSImage { barking[4] }
 
-    /// Keeps the place while the moving dog is drawn over it.
-    static let blank: NSImage = {
-        let image = NSImage(size: NSSize(width: 25, height: 18), flipped: false) { _ in true }
+    static let size = NSSize(width: 25, height: 18)
+
+    /// Keeps a place in the button for what moves over it.
+    static func blank(width: CGFloat, describedAs text: String) -> NSImage {
+        let image = NSImage(size: NSSize(width: width, height: size.height), flipped: false) { _ in true }
         image.isTemplate = true
-        image.accessibilityDescription = appName
+        image.accessibilityDescription = text
         return image
-    }()
+    }
 
     /// Black on clear, so that macOS can colour it.
     private static func image(_ pose: Pose, width: CGFloat) -> NSImage {
