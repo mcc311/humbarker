@@ -76,7 +76,7 @@ final class ScrollingTitle: MenuBarLayer {
     private let edge = CAGradientLayer()
 
     func appear(after wait: Double) {
-        fade(from: 0, to: 1, for: 0.25, after: wait)
+        fade(from: 0, to: 1, for: 0.15, after: wait)
         pass(after: wait)
     }
     func disappear(in seconds: Double) { fade(from: 1, to: 0, for: seconds, after: 0) }
@@ -211,10 +211,10 @@ final class MenuBarStage {
         }
     }
 
-    /// The old title goes first, then the width changes. By then another song or pause may have come, and only the last one counts.
+    /// The next title replaces the old one at once. In a pause the old one goes first, then the width changes. By then another song or pause may have come, and only the last one counts.
     private func settle() {
         guard dog != nil, wanted != shown else { return }
-        guard let title else { return change() }
+        guard let title, wanted == nil else { return change() }
         title.disappear(in: Self.fade)
         then(after: Self.fade) { [self] in change() }
     }
@@ -222,20 +222,21 @@ final class MenuBarStage {
     private func change() {
         guard let dog, let button = item.button else { return }
         title?.removeFromSuperview(); title = nil
-        let song = wanted ?? "", length = length(wanted), grows = length > item.length
+        let song = wanted ?? "", length = length(wanted), growth = length - item.length
         shown = wanted
         if wanted == nil { dog.rest(isDimmed: isDimmed) } else { dog.bark() }
         button.image?.accessibilityDescription = song.isEmpty ? appName : "\(appName)，\(song)"
-        if length != item.length { item.length = length }
+        if growth != 0 { item.length = length }
         if !song.isEmpty {
             let title = ScrollingTitle(song)
             self.title = title
             button.addSubview(title)
             put(title, Self.side + Dog.size.width + Self.gap)
-            // A wider item slides in from the right, over its neighbours, so its title waits until it is nearly there.
-            title.appear(after: grows ? Self.slide * 0.7 : 0)
+            // A wider item slides in from the right, over its neighbours, so its title waits until little is left of the way.
+            title.appear(after: growth > 0 ? Self.slide * 0.4 : 0)
         }
-        then(after: Self.slide) { [self] in settle() }
+        // Without a slide the next song can follow right away.
+        if growth != 0 { then(after: Self.slide) { [self] in settle() } }
     }
 
     /// For people who asked macOS for less motion.
