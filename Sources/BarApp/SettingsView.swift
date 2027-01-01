@@ -46,7 +46,7 @@ final class SettingsModel: ObservableObject {
                 #else
                 newVersion = try await AppRelease.newer(than: appVersion)
                 #endif
-                if !quietly, newVersion == nil { appCheck = "已經是最新版。" }
+                if !quietly, newVersion == nil { appCheck = L("已經是最新版。") }
             } catch { if !quietly { appCheck = error.localizedDescription } }
             isCheckingApp = false
         }
@@ -54,7 +54,7 @@ final class SettingsModel: ObservableObject {
 
     func connect(_ clientID: String) {
         guard !isConnecting else { return login.cancel() }
-        guard WebAPI.isClientID(clientID) else { return connectError = "Client ID 是 32 個英文和數字，請再複製一次" }
+        guard WebAPI.isClientID(clientID) else { return connectError = L("Client ID 是 32 個英文和數字，請再複製一次") }
         isConnecting = true
         connectError = nil
         Task {
@@ -70,6 +70,16 @@ final class SettingsModel: ObservableObject {
         get { defaults.object(forKey: "showsTitle") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "showsTitle"); refresh(); preferencesChanged() }
     }
+    /// Messages from before stay in the old language, so they go.
+    var language: String {
+        get { Localization.language }
+        set {
+            Localization.language = newValue
+            appCheck = nil; loginError = nil; connectError = nil
+            refresh()
+            preferencesChanged()
+        }
+    }
     /// 0 means never.
     var idleMinutes: Int {
         get { defaults.object(forKey: "idleMinutes") as? Int ?? 10 }
@@ -83,7 +93,7 @@ final class SettingsModel: ObservableObject {
             do {
                 loginError = nil
                 if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            } catch { loginError = "無法變更：\(error.localizedDescription)" }
+            } catch { loginError = L("無法變更：%@", error.localizedDescription) }
             refresh()
         }
     }
@@ -132,13 +142,13 @@ struct SettingsView: View {
     private static let site = "https://humbarker.mcc311.me"
 
     private var terms: some View {
-        Step("開始之前", "小汪會住在選單列，放歌時叫給你聽。\(appName) 是非官方的 Spotify 播放器，用你自己的 Premium 帳號，只供個人使用。") {
+        Step(L("開始之前"), L("小汪會住在選單列，放歌時叫給你聽。%@ 是非官方的 Spotify 播放器，用你自己的 Premium 帳號，只供個人使用。", appName)) {
             HStack(spacing: 16) {
-                Link("使用條款", destination: URL(string: "\(Self.site)/terms.html")!)
-                Link("隱私權政策", destination: URL(string: "\(Self.site)/privacy.html")!)
+                Link(L("使用條款"), destination: URL(string: "\(Self.site)/terms.html")!)
+                Link(L("隱私權政策"), destination: URL(string: "\(Self.site)/privacy.html")!)
             }
-            caption("按「同意並繼續」，表示你看過並同意這兩份內容。")
-            Button("同意並繼續", action: model.agree).buttonStyle(.borderedProminent)
+            caption(L("按「同意並繼續」，表示你看過並同意這兩份內容。"))
+            Button(L("同意並繼續"), action: model.agree).buttonStyle(.borderedProminent)
         }
     }
 
@@ -146,25 +156,25 @@ struct SettingsView: View {
 
     @ViewBuilder private var setup: some View {
         if engine.build == nil {
-            Step(1, of: 3, "下載播放引擎", "由 Spotify 官方提供，約 11 MB。需要 Spotify Premium。") {
-                if engine.phase == .installing { busy("下載中…") } else { Button("下載") { engine.install() }.buttonStyle(.borderedProminent) }
+            Step(1, of: 3, L("下載播放引擎"), L("由 Spotify 官方提供，約 11 MB。需要 Spotify Premium。")) {
+                if engine.phase == .installing { busy(L("下載中…")) } else { Button(L("下載")) { engine.install() }.buttonStyle(.borderedProminent) }
                 failure
             }
         } else if !engine.store.hasKey {
-            Step(2, of: 3, "取得你的 key", "在網頁登入 Spotify，按「Generate API Key」並複製，再回來這裡貼上。") { keyEntry }
+            Step(2, of: 3, L("取得你的 key"), L("在網頁登入 Spotify，按「Generate API Key」並複製，再回來這裡貼上。")) { keyEntry }
         } else {
-            Step(3, of: 3, "在手機選這台 Mac", "手機連同一個 Wi-Fi，在 Spotify 點裝置圖示，選「\(engine.deviceName)」。") { pairing }
+            Step(3, of: 3, L("在手機選這台 Mac"), L("手機連同一個 Wi-Fi，在 Spotify 點裝置圖示，選「%@」。", engine.deviceName)) { pairing }
         }
     }
 
     @ViewBuilder private var keyEntry: some View {
         if hasOpenedKeyPage {
-            pasteRow("Soloist key", $key, isSecret: true, isBusy: isSaving, "貼上並繼續", "繼續", save)
-            Button("再開一次網頁", action: openKeyPage).buttonStyle(.link)
+            pasteRow("Soloist key", $key, isSecret: true, isBusy: isSaving, L("貼上並繼續"), L("繼續"), save)
+            Button(L("再開一次網頁"), action: openKeyPage).buttonStyle(.link)
         } else {
             HStack {
-                Button("打開網頁", action: openKeyPage).buttonStyle(.borderedProminent)
-                Button("我已經有 key") { hasOpenedKeyPage = true }
+                Button(L("打開網頁"), action: openKeyPage).buttonStyle(.borderedProminent)
+                Button(L("我已經有 key")) { hasOpenedKeyPage = true }
             }
         }
         if let keyError { problem(keyError) }
@@ -172,19 +182,19 @@ struct SettingsView: View {
 
     @ViewBuilder private var pairing: some View {
         if model.network.isBlocked {
-            problem("手機還找不到這台 Mac：要先允許 \(appName) 使用區域網路。打開後會自動繼續。")
-            Button("打開系統設定") {
+            problem(L("手機還找不到這台 Mac：要先允許 %@ 使用區域網路。打開後會自動繼續。", appName))
+            Button(L("打開系統設定")) {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")!)
             }.buttonStyle(.borderedProminent)
         } else {
             switch engine.phase {
-            case .resting: Button("開始配對") { engine.start() }.buttonStyle(.borderedProminent)
+            case .resting: Button(L("開始配對")) { engine.start() }.buttonStyle(.borderedProminent)
             case .failed: failure
-            case .needsPairing: busy("等待手機…")
-            default: busy("準備中…")
+            case .needsPairing: busy(L("等待手機…"))
+            default: busy(L("準備中…"))
             }
         }
-        Button("更換 key") { isReplacingKey = true }.buttonStyle(.link)
+        Button(L("更換 key")) { isReplacingKey = true }.buttonStyle(.link)
         if isReplacingKey { replaceKey }
     }
 
@@ -192,25 +202,25 @@ struct SettingsView: View {
 
     private var playback: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Ready("播放") {
-                if engine.isUpdating { busy("檢查中…") }
+            Ready(L("播放#part")) {
+                if engine.isUpdating { busy(L("檢查中…")) }
                 more {
-                    if let build = engine.build { Text("Soloist \(build.version)，會自動更新") }
-                    Button("檢查更新") { Task { await engine.update(force: true) } }.disabled(engine.isUpdating)
-                    Button("更換 key…") { isReplacingKey = true }
+                    if let build = engine.build { Text(L("Soloist %@，會自動更新", build.version)) }
+                    Button(L("檢查更新")) { Task { await engine.update(force: true) } }.disabled(engine.isUpdating)
+                    Button(L("更換 key…")) { isReplacingKey = true }
                 }
             }
             failure
-            if let error = engine.updateError { problem("更新失敗：\(error)") }
+            if let error = engine.updateError { problem(L("更新失敗：%@", error)) }
             if isReplacingKey { replaceKey }
         }
     }
 
     @ViewBuilder private var replaceKey: some View {
-        pasteRow("Soloist key", $key, isSecret: true, isBusy: isSaving, "貼上並儲存", "儲存", save)
+        pasteRow("Soloist key", $key, isSecret: true, isBusy: isSaving, L("貼上並儲存"), L("儲存"), save)
         HStack {
-            Button("打開網頁", action: openKeyPage)
-            Button("取消") { isReplacingKey = false; key = ""; keyError = nil }
+            Button(L("打開網頁"), action: openKeyPage)
+            Button(L("取消")) { isReplacingKey = false; key = ""; keyError = nil }
         }.buttonStyle(.link)
         if let keyError { problem(keyError) }
     }
@@ -218,17 +228,17 @@ struct SettingsView: View {
     @ViewBuilder private var library: some View {
         if model.api.isConnected {
             VStack(alignment: .leading, spacing: 8) {
-                Ready("搜尋和歌單") {
+                Ready(L("搜尋和歌單")) {
                     if model.isConnecting { ProgressView().controlSize(.small) }
                     if model.isConnecting || model.api.needsNewLogin {
-                        Button(model.isConnecting ? "取消" : "重新連結") { model.connect(model.api.clientID ?? clientID) }.buttonStyle(.borderedProminent)
+                        Button(model.isConnecting ? L("取消") : L("重新連結")) { model.connect(model.api.clientID ?? clientID) }.buttonStyle(.borderedProminent)
                     }
                     more {
-                        Button("重新連結") { model.connect(model.api.clientID ?? clientID) }.disabled(model.isConnecting)
-                        Button("中斷連結") { model.api.disconnect(); SearchHistory().clear() }
+                        Button(L("重新連結")) { model.connect(model.api.clientID ?? clientID) }.disabled(model.isConnecting)
+                        Button(L("中斷連結")) { model.api.disconnect(); SearchHistory().clear() }
                     }
                 }
-                if model.api.needsNewLogin { caption("重新連結一次，就能用愛心和播放裝置。") }
+                if model.api.needsNewLogin { caption(L("重新連結一次，就能用愛心和播放裝置。")) }
                 if let error = model.connectError { problem(error) }
             }
         } else {
@@ -237,37 +247,36 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("搜尋和歌單")
-                            caption("選用。不設定也能播放，用手機選歌。")
+                            Text(L("搜尋和歌單"))
+                            caption(L("選用。不設定也能播放，用手機選歌。"))
                         }
                         Spacer()
                         if model.isConnecting { ProgressView().controlSize(.small) }
                         if WebAPI.isClientID(clientID) {
-                            Button(model.isConnecting ? "取消" : "連結") { model.connect(clientID) }.buttonStyle(.borderedProminent)
+                            Button(model.isConnecting ? L("取消") : L("連結")) { model.connect(clientID) }.buttonStyle(.borderedProminent)
                         } else {
-                            Button("設定") { search = .create }
+                            Button(L("設定")) { search = .create }
                         }
                     }
                     if let error = model.connectError { problem(error) }
-                    if WebAPI.isClientID(clientID), !model.isConnecting { Button("改用別的 Client ID") { search = .paste }.buttonStyle(.link) }
+                    if WebAPI.isClientID(clientID), !model.isConnecting { Button(L("改用別的 Client ID")) { search = .paste }.buttonStyle(.link) }
                 }
             case .create:
-                Step(1, of: 2, "建立搜尋用的 app", "名稱和說明隨意填。在「Redirect URI」貼上，按「Add」，再存檔。") {
+                Step(1, of: 2, L("建立搜尋用的 app"), L("名稱和說明隨意填。在「Redirect URI」貼上，按「Add」，再存檔。")) {
+                    Button(L("複製網址並打開網頁"), action: openAppPage).buttonStyle(.borderedProminent)
                     HStack {
-                        Button("複製網址並打開網頁", action: openAppPage).buttonStyle(.borderedProminent)
-                        Button("我已經有 Client ID") { search = .paste }
+                        Button(L("我已經有 Client ID")) { search = .paste }
                         Spacer()
-                        Button("取消") { search = .closed }
+                        Button(L("取消")) { search = .closed }
                     }
                 }
             case .paste:
-                Step(2, of: 2, "貼上 Client ID", "在剛建立的 app 複製 Client ID，再到瀏覽器按允許。") {
-                    pasteRow("Client ID", $newClientID, isSecret: false, isBusy: model.isConnecting, "貼上並連結", "連結", connect)
+                Step(2, of: 2, L("貼上 Client ID"), L("在剛建立的 app 複製 Client ID，再到瀏覽器按允許。")) {
+                    pasteRow("Client ID", $newClientID, isSecret: false, isBusy: model.isConnecting, L("貼上並連結"), L("連結"), connect)
+                    caption("Redirect URI: \(WebAPI.redirect)").textSelection(.enabled)
                     HStack {
-                        caption("Redirect URI：\(WebAPI.redirect)").textSelection(.enabled)
-                        Spacer()
-                        Button("再開一次網頁", action: openAppPage)
-                        Button("取消") {
+                        Button(L("再開一次網頁"), action: openAppPage)
+                        Button(L("取消")) {
                             if model.isConnecting { model.connect("") }
                             search = .closed
                         }
@@ -285,7 +294,7 @@ struct SettingsView: View {
 
     private func connect() {
         let value = Self.trim(newClientID.isEmpty ? Self.clipboard : newClientID)
-        guard WebAPI.isClientID(value) else { model.connectError = "這不是 Client ID。它是 32 個英文和數字，請再複製一次。"; return }
+        guard WebAPI.isClientID(value) else { model.connectError = L("這不是 Client ID。它是 32 個英文和數字，請再複製一次。"); return }
         newClientID = value
         clientID = value
         model.connect(value)
@@ -311,7 +320,7 @@ struct SettingsView: View {
         let value = Self.trim(key.isEmpty ? Self.clipboard : key)
         // Whatever else was copied last must not end up as the key.
         guard value.count >= 16, !value.contains(where: \.isWhitespace), !value.contains("://") else {
-            keyError = "剪貼簿裡不是 key，請在網頁再複製一次。"
+            keyError = L("剪貼簿裡不是 key，請在網頁再複製一次。")
             return
         }
         isSaving = true
@@ -329,30 +338,34 @@ struct SettingsView: View {
     // MARK: General
 
     private var general: some View {
-        Section("一般") {
-            Toggle("在 menubar 顯示歌名", isOn: $model.showsTitle)
-            Toggle("開機時自動啟動", isOn: $model.opensAtLogin)
+        Section(L("一般")) {
+            Picker(L("語言"), selection: $model.language) {
+                Text(L("跟隨系統")).tag("")
+                ForEach(Localization.names, id: \.0) { Text($0.1).tag($0.0) }
+            }
+            Toggle(L("在 menubar 顯示歌名"), isOn: $model.showsTitle)
+            Toggle(L("開機時自動啟動"), isOn: $model.opensAtLogin)
             if let error = model.loginError { problem(error) }
             VStack(alignment: .leading, spacing: 6) {
-                Picker("沒在播放時關閉引擎", selection: $model.idleMinutes) {
-                    ForEach([5, 10, 30], id: \.self) { Text("\($0) 分鐘後").tag($0) }
-                    Text("永不").tag(0)
+                Picker(L("沒在播放時關閉引擎"), selection: $model.idleMinutes) {
+                    ForEach([5, 10, 30], id: \.self) { Text(L("%@ 分鐘後", $0)).tag($0) }
+                    Text(L("永不")).tag(0)
                 }
-                caption("關閉後幾乎不佔記憶體，但手機會暫時找不到這台 Mac，按播放就會恢復。")
+                caption(L("關閉後幾乎不佔記憶體，但手機會暫時找不到這台 Mac，按播放就會恢復。"))
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("\(appName) \(appVersion)")
                     Spacer()
-                    if model.isCheckingApp { busy("檢查中…") }
-                    else if let version = model.newVersion { Link("下載 \(version)", destination: AppRelease.page).buttonStyle(.borderedProminent) }
-                    else { Button("檢查更新") { model.checkForNewApp() } }
+                    if model.isCheckingApp { busy(L("檢查中…")) }
+                    else if let version = model.newVersion { Link(L("下載 %@", version), destination: AppRelease.page).buttonStyle(.borderedProminent) }
+                    else { Button(L("檢查更新")) { model.checkForNewApp() } }
                 }
                 if let text = model.appCheck { caption(text) }
             }
             HStack(spacing: 16) {
-                Link("使用條款", destination: URL(string: "\(Self.site)/terms.html")!)
-                Link("隱私權政策", destination: URL(string: "\(Self.site)/privacy.html")!)
+                Link(L("使用條款"), destination: URL(string: "\(Self.site)/terms.html")!)
+                Link(L("隱私權政策"), destination: URL(string: "\(Self.site)/privacy.html")!)
             }.font(.caption)
         }
     }
@@ -372,7 +385,7 @@ struct SettingsView: View {
     }
 
     private func more(@ViewBuilder _ items: () -> some View) -> some View {
-        Menu(content: items) { Image(systemName: "ellipsis.circle").accessibilityLabel("更多") }
+        Menu(content: items) { Image(systemName: "ellipsis.circle").accessibilityLabel(L("更多")) }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
     }
 
@@ -384,7 +397,7 @@ struct SettingsView: View {
         if case .failed(let reason) = engine.phase {
             HStack {
                 problem(reason)
-                if engine.build != nil { Button("重試") { engine.start() }.controlSize(.small) }
+                if engine.build != nil { Button(L("重試")) { engine.start() }.controlSize(.small) }
             }
         }
     }
@@ -403,7 +416,7 @@ private struct Step<Content: View>: View {
     let content: Content
 
     init(_ number: Int, of count: Int, _ title: String, _ text: String, @ViewBuilder content: () -> Content) {
-        place = "第 \(number) 步，共 \(count) 步"; self.title = title; self.text = text; self.content = content()
+        place = L("第 %1$@ 步，共 %2$@ 步", number, count); self.title = title; self.text = text; self.content = content()
     }
 
     init(_ title: String, _ text: String, @ViewBuilder content: () -> Content) {
@@ -433,7 +446,7 @@ private struct Ready<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("完成")
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel(L("完成"))
             Text(title)
             Spacer()
             trailing

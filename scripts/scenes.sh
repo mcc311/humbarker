@@ -1,5 +1,5 @@
 #!/bin/bash
-# 用測試版 app 走過每個狀態並各存一張圖：scripts/scenes.sh 輸出資料夾 [--dark | --memory]
+# 用測試版 app 走過每個狀態並各存一張圖：[APP_LANG=de] scripts/scenes.sh 輸出資料夾 [--dark | --memory]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source app.env
@@ -30,4 +30,4 @@ if [[ "${2:-}" == "--memory" ]]; then # 已經設定好的狀態，只量記憶�
   echo "{\"cover\": \"file://$work/cover.png\", \"suffix\": \" — 一個很長很長的歌名用來檢查跑馬燈 (feat. Somebody Else)\"}" > "$support/data/mock.json"
   echo '{"clientID": "mock", "refreshToken": "r"}' > "$support/account.json"
 fi
-MOCK_COVER="$work/cover.png" MOCK_ARCHIVE="$work/a.tar.gz" MOCK_SCENES="$out" "dist/mock/$APP_NAME.app/Contents/MacOS/$APP_NAME"
+MOCK_COVER="$work/cover.png" MOCK_ARCHIVE="$work/a.tar.gz" MOCK_SCENES="$out" "dist/mock/$APP_NAME.app/Contents/MacOS/$APP_NAME" -AppleLanguages "(${APP_LANG:-zh-Hant})"

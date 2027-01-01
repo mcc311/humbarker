@@ -102,7 +102,7 @@ public final class Engine {
             let mine = run
             Task { await connect(portFile, mine) }
         } catch {
-            set(.failed("無法啟動 Soloist：\(error.localizedDescription)"))
+            set(.failed(L("無法啟動 Soloist：%@", error.localizedDescription)))
         }
     }
 
@@ -160,7 +160,7 @@ public final class Engine {
         player.isActive = false
         if status == 10 { phase = .resting; return install() }
         crashes += 1
-        guard crashes <= 3 else { return set(.failed("Soloist 一直意外結束（代碼 \(status)），請確認 key 是否正確")) }
+        guard crashes <= 3 else { return set(.failed(L("Soloist 一直意外結束（代碼 %@），請確認 key 是否正確", status))) }
         set(.starting)
         let mine = run
         Task {
@@ -182,7 +182,7 @@ public final class Engine {
         }
         guard run == mine else { return }
         stop()
-        set(.failed("Soloist 沒有回應"))
+        set(.failed(L("Soloist 沒有回應")))
     }
 
     private func open(_ port: UInt16, _ mine: Int, tries: Int) {
@@ -208,7 +208,7 @@ public final class Engine {
         link.cancel(); socket = nil
         guard tries < 10 else {
             stop()
-            return set(.failed("和 Soloist 的連線中斷"))
+            return set(.failed(L("和 Soloist 的連線中斷")))
         }
         Task {
             try? await Task.sleep(for: .milliseconds(500))
@@ -222,7 +222,7 @@ public final class Engine {
                 guard let self, self.run == mine, self.socket === link else { return }
                 guard error == nil, let data, !data.isEmpty else {
                     if case .hostPort(_, let port)? = link.currentPath?.remoteEndpoint { self.reopen(link, port.rawValue, mine, 0) }
-                    else { self.stop(); self.set(.failed("和 Soloist 的連線中斷")) }
+                    else { self.stop(); self.set(.failed(L("和 Soloist 的連線中斷"))) }
                     return
                 }
                 self.handle(data)

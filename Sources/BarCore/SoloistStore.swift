@@ -64,12 +64,12 @@ public enum SoloistError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .download(let status): "下載 Soloist 失敗（HTTP \(status)）"
-        case .unpack: "Soloist 壓縮檔無法解開"
-        case .signature: "下載的檔案沒有 Spotify 的有效簽章，已刪除"
-        case .version: "讀不到 Soloist 的版本"
-        case .expired: "Spotify 目前提供的 Soloist 已過期"
-        case .key: "key 無法儲存，請確認沒有空白或換行"
+        case .download(let status): L("下載 Soloist 失敗（HTTP %@）", status)
+        case .unpack: L("Soloist 壓縮檔無法解開")
+        case .signature: L("下載的檔案沒有 Spotify 的有效簽章，已刪除")
+        case .version: L("讀不到 Soloist 的版本")
+        case .expired: L("Spotify 目前提供的 Soloist 已過期")
+        case .key: L("key 無法儲存，請確認沒有空白或換行")
         }
     }
 }

@@ -5,7 +5,7 @@ public enum AppRelease {
     public static let page = URL(string: "https://github.com/mcc311/humbarker/releases/latest")!
     static let feed = URL(string: "https://api.github.com/repos/mcc311/humbarker/releases/latest")!
 
-    public struct Failure: LocalizedError { public var errorDescription: String? { "現在查不到新版，請晚點再試。" } }
+    public struct Failure: LocalizedError { public var errorDescription: String? { L("現在查不到新版，請晚點再試。") } }
     private struct Answer: Decodable { let tag_name: String }
 
     /// The newest version, if it is newer than this one.

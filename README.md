@@ -10,7 +10,9 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
     scripts/make-icon.sh        # 改了 Dog.swift 的狗之後，重畫 app 圖示
     swift test --parallel       # 用假的 Soloist 測試，不需要帳號
 
-檢查畫面和記憶體（在背景進行，不會顯示視窗）：先 `scripts/build-app.sh --mock`，再 `scripts/scenes.sh 輸出資料夾 [--dark | --memory]`。
+檢查畫面和記憶體（在背景進行，不會顯示視窗）：先 `scripts/build-app.sh --mock`，再 `[APP_LANG=de] scripts/scenes.sh 輸出資料夾 [--dark | --memory]`。
+
+介面有 11 種語言，跟著系統走，也可以在設定裡選；系統語言沒有翻譯時用英文。要加一種：複製 `lang/en.lproj` 翻譯（key 是繁體中文原文），再把它加進 `Localization.names`，`swift test` 會檢查有沒有漏。
 
 ## 第一次使用
 

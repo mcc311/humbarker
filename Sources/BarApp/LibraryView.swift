@@ -6,7 +6,7 @@ import BarCore
 final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
     private static let height: CGFloat = 358, inset: CGFloat = 16
     private enum Row: Equatable { case header(String, clears: Bool = false), music(Music) }
-    private static let titles: [Music.Kind: String] = [.track: "歌曲", .album: "專輯", .artist: "藝人", .playlist: "歌單"]
+    private static var titles: [Music.Kind: String] { [.track: L("歌曲"), .album: L("專輯"), .artist: L("藝人"), .playlist: L("歌單")] }
 
     private let api: WebAPI
     private let play: (Music, MusicSource?) -> Void
@@ -16,10 +16,10 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
 
     let search = NSSearchField()
     /// Only during a search.
-    private let kinds = PillMenu(["全部"] + Music.Kind.allCases.map { LibraryView.titles[$0]! })
+    private let kinds = PillMenu([L("全部")] + Music.Kind.allCases.map { LibraryView.titles[$0]! })
     private let backButton = NSButton()
     private let openedTitle = NSTextField(labelWithString: "")
-    private let playButton = NSButton(title: "播放", target: nil, action: nil)
+    private let playButton = NSButton(title: L("播放"), target: nil, action: nil)
     private let openedRow = NSStackView()
     private let table = NSTableView()
     private let scroll = NSScrollView()
@@ -28,7 +28,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
     private let spinner = NSProgressIndicator()
 
     /// Stands for the liked songs, first in the list of playlists.
-    private static let liked = Music(kind: .playlist, id: "liked", uri: "liked", title: "喜歡的歌曲", subtitle: "", cover: nil)
+    private static var liked: Music { Music(kind: .playlist, id: "liked", uri: "liked", title: L("喜歡的歌曲"), subtitle: "", cover: nil) }
 
     private let history = SearchHistory()
     private var rows: [Row] = []
@@ -56,7 +56,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
     func close() { task?.cancel(); thumbnails.close() }
 
     private func build(_ closeButton: NSView) {
-        search.placeholderAttributedString = NSAttributedString(string: "搜尋 Spotify…", attributes: [.font: NSFont.systemFont(ofSize: 15), .foregroundColor: NSColor.secondaryLabelColor])
+        search.placeholderAttributedString = NSAttributedString(string: L("搜尋 Spotify…"), attributes: [.font: NSFont.systemFont(ofSize: 15), .foregroundColor: NSColor.secondaryLabelColor])
         search.font = .systemFont(ofSize: 15)
         search.isBezeled = false
         search.isBordered = false
@@ -74,9 +74,9 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
         kinds.setContentCompressionResistancePriority(.required, for: .horizontal)
         kinds.target = self; kinds.action = #selector(changeKind)
 
-        backButton.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "返回")
+        backButton.image = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: L("返回"))
         backButton.isBordered = false
-        backButton.toolTip = "返回"
+        backButton.toolTip = L("返回")
         backButton.target = self; backButton.action = #selector(goBack)
         openedTitle.font = .systemFont(ofSize: 13, weight: .semibold)
         openedTitle.lineBreakMode = .byTruncatingTail
@@ -102,7 +102,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
         table.target = self
         table.action = #selector(clickRow)
         table.refusesFirstResponder = true
-        table.setAccessibilityLabel("清單")
+        table.setAccessibilityLabel(L("清單"))
         scroll.documentView = table
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
@@ -175,23 +175,23 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
                     next = page.next
                     let new = list(page.items)
                     if new != rows { show(new, keepsPlace: known != nil) }
-                    say(rows.isEmpty ? "這裡還沒有東西" : nil)
+                    say(rows.isEmpty ? L("這裡還沒有東西") : nil)
                 } else if let kind {
                     let page = try await api.search(query, only: kind)
                     guard !Task.isCancelled else { return }
                     next = page.next
                     show(page.items.map(Row.music))
                     selectFirst()
-                    say(page.items.isEmpty ? "找不到「\(query)」" : nil)
+                    say(page.items.isEmpty ? L("找不到「%@」", query) : nil)
                 } else {
                     let found = try await api.search(query)
                     guard !Task.isCancelled else { return }
-                    show((found.best.map { [.header("最佳結果"), .music($0)] } ?? []) + Music.Kind.allCases.flatMap { kind -> [Row] in
+                    show((found.best.map { [.header(L("最佳結果")), .music($0)] } ?? []) + Music.Kind.allCases.flatMap { kind -> [Row] in
                         let some = found.items.filter { $0.kind == kind }
                         return some.isEmpty ? [] : [.header(Self.titles[kind]!)] + some.map(Row.music)
                     })
                     selectFirst()
-                    say(rows.isEmpty ? "找不到「\(query)」" : nil)
+                    say(rows.isEmpty ? L("找不到「%@」", query) : nil)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -205,8 +205,8 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
         guard opened == nil else { return items.map(Row.music) }
         let chosen = history.items, songs = api.lastSongs, lists = ([Self.liked] + items).map(Row.music)
         if chosen.isEmpty, songs.isEmpty { return lists }
-        return (chosen.isEmpty ? [] : [.header("最近搜尋", clears: true)] + chosen.map(Row.music))
-            + (songs.isEmpty ? [] : [.header("最近播放")] + songs.map(Row.music)) + [.header("歌單")] + lists
+        return (chosen.isEmpty ? [] : [.header(L("最近搜尋"), clears: true)] + chosen.map(Row.music))
+            + (songs.isEmpty ? [] : [.header(L("最近播放"))] + songs.map(Row.music)) + [.header(L("歌單"))] + lists
     }
 
     private func loadMore() {
@@ -242,7 +242,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
     private func say(_ error: Error) {
         say(error.localizedDescription)
         needsLogin = [.expired, .notConnected].contains(error as? WebAPIError)
-        messageButton.title = needsLogin ? "打開設定" : "再試一次"
+        messageButton.title = needsLogin ? L("打開設定") : L("再試一次")
         messageButton.isHidden = error as? WebAPIError == .missing
     }
 
@@ -338,11 +338,11 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
         box.addSubview(label)
         NSLayoutConstraint.activate([label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 16), label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -4)])
         guard clears else { return box }
-        let button = NSButton(title: "清除", target: self, action: #selector(clearHistory))
+        let button = NSButton(title: L("清除"), target: self, action: #selector(clearHistory))
         button.isBordered = false
         button.font = .systemFont(ofSize: 11)
         button.contentTintColor = .secondaryLabelColor
-        button.toolTip = "清除搜尋紀錄"
+        button.toolTip = L("清除搜尋紀錄")
         button.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(button)
         NSLayoutConstraint.activate([button.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -18), button.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor)])
@@ -422,9 +422,10 @@ private final class MusicCell: NSTableCellView {
 
     func show(_ music: Music, cover url: URL?, _ playing: LibraryView.Playing, _ thumbnails: Thumbnails) {
         title.stringValue = music.title
-        subtitle.stringValue = music.subtitle
-        subtitle.isHidden = music.subtitle.isEmpty
-        toolTip = music.subtitle.isEmpty ? music.title : "\(music.title) — \(music.subtitle)"
+        let detail = music.kind == .artist ? L("藝人#one") : music.subtitle
+        subtitle.stringValue = detail
+        subtitle.isHidden = detail.isEmpty
+        toolTip = detail.isEmpty ? music.title : "\(music.title) — \(detail)"
         arrow.isHidden = music.kind == .track || music.kind == .artist
         cover.layer?.cornerRadius = music.kind == .artist ? 16 : 6
         length.stringValue = music.duration.map { String(format: "%d:%02d", Int($0) / 60, Int($0) % 60) } ?? ""

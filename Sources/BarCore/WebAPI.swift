@@ -45,16 +45,16 @@ public enum WebAPIError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .notConnected: "還沒連結 Spotify"
-        case .expired: "Spotify 連結已到期，請在設定重新連結"
-        case .clientID: "Client ID 不正確，請再檢查一次"
-        case .denied: "你沒有允許連結"
-        case .login: "連結沒有完成，請再試一次"
-        case .forbidden: "Spotify 不允許這個動作，請確認是同一個 Premium 帳號"
-        case .missing: "Spotify 沒有開放這份清單的曲目"
-        case .busy(let seconds): "請求太頻繁，請 \(seconds) 秒後再試"
-        case .offline: "連不上 Spotify，請檢查網路"
-        case .server(let status): "Spotify 暫時有問題（HTTP \(status)）"
+        case .notConnected: L("還沒連結 Spotify")
+        case .expired: L("Spotify 連結已到期，請在設定重新連結")
+        case .clientID: L("Client ID 不正確，請再檢查一次")
+        case .denied: L("你沒有允許連結")
+        case .login: L("連結沒有完成，請再試一次")
+        case .forbidden: L("Spotify 不允許這個動作，請確認是同一個 Premium 帳號")
+        case .missing: L("Spotify 沒有開放這份清單的曲目")
+        case .busy(let seconds): L("請求太頻繁，請 %@ 秒後再試", seconds)
+        case .offline: L("連不上 Spotify，請檢查網路")
+        case .server(let status): L("Spotify 暫時有問題（HTTP %@）", status)
         }
     }
 }
@@ -316,7 +316,7 @@ public final class WebAPI {
     public func devices() async throws -> [SpotifyDevice] {
         try JSONDecoder().decode(Devices.self, from: try await call("me/player/devices")).devices.compactMap { device in
             guard let id = device.id, device.is_restricted != true else { return nil }
-            return SpotifyDevice(id: id, name: device.name ?? "未命名裝置", type: device.type?.lowercased() ?? "", isActive: device.is_active ?? false)
+            return SpotifyDevice(id: id, name: device.name ?? L("未命名裝置"), type: device.type?.lowercased() ?? "", isActive: device.is_active ?? false)
         }
     }
 
@@ -364,7 +364,7 @@ public final class WebAPI {
             let subtitle = switch kind {
             case .track, .album: people
             case .playlist: owner?.display_name ?? ""
-            case .artist: "藝人"
+            case .artist: ""
             }
             // The smallest picture that is still sharp in a row.
             let pictures = images ?? album?.images ?? []

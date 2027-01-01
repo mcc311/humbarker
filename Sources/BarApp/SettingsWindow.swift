@@ -1,4 +1,5 @@
 import AppKit
+import BarCore
 import SwiftUI
 
 /// Exists only while it is open, so SwiftUI's views do not stay in memory.
@@ -9,7 +10,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
     init(model: SettingsModel) { self.model = model }
 
-    func refresh() { if window != nil { model.refresh() } }
+    func refresh() {
+        guard let window else { return }
+        window.title = L("%@ 設定", appName)
+        model.refresh()
+    }
 
     func show() {
         if window == nil {
@@ -17,7 +22,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
             host.sizingOptions = .preferredContentSize
             let new = NSWindow(contentViewController: host)
             new.styleMask = [.titled, .closable]
-            new.title = "\(appName) 設定"
+            new.title = L("%@ 設定", appName)
             new.isReleasedWhenClosed = false
             new.delegate = self
             new.layoutIfNeeded()

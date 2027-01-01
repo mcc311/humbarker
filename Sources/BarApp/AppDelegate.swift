@@ -143,12 +143,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
         if let version = model.newVersion {
-            menu.addItem(withTitle: "下載新版 \(version)…", action: #selector(showNewVersion), keyEquivalent: "").target = self
+            menu.addItem(withTitle: L("下載新版 %@…", version), action: #selector(showNewVersion), keyEquivalent: "").target = self
             menu.addItem(.separator())
         }
-        menu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: L("設定…"), action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "結束 \(appName)", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: L("結束 %@", appName), action: #selector(NSApplication.terminate), keyEquivalent: "q")
         return menu
     }
 

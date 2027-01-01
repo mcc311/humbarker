@@ -225,7 +225,7 @@ final class MenuBarStage {
         let song = wanted ?? "", length = length(wanted), growth = length - item.length
         shown = wanted
         if wanted == nil { dog.rest(isDimmed: isDimmed) } else { dog.bark() }
-        button.image?.accessibilityDescription = song.isEmpty ? appName : "\(appName)，\(song)"
+        button.image?.accessibilityDescription = song.isEmpty ? appName : "\(appName), \(song)"
         if growth != 0 { item.length = length }
         if !song.isEmpty {
             let title = ScrollingTitle(song)

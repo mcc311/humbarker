@@ -26,8 +26,8 @@ final class PlayerPanel: NSViewController {
     private let cover = NSImageView()
     private let titleLabel = PlayerPanel.label(.systemFont(ofSize: 13.5, weight: .semibold), .labelColor)
     private let artistLabel = PlayerPanel.label(.systemFont(ofSize: 11.5), .secondaryLabelColor)
-    private let position = LevelBar(label: "播放位置")
-    private let volume = LevelBar(label: "音量")
+    private let position = LevelBar(label: L("播放位置"))
+    private let volume = LevelBar(label: L("音量"))
     private lazy var timeline = Timeline(position)
     private let levelLabel = PlayerPanel.label(.monospacedDigitSystemFont(ofSize: 11, weight: .regular), .secondaryLabelColor)
     private let setupTitle = PlayerPanel.label(.systemFont(ofSize: 15, weight: .semibold), .labelColor)
@@ -66,10 +66,10 @@ final class PlayerPanel: NSViewController {
         volume.strength = 0.6
         volume.changed = { [weak self] in self?.engine.setVolume(Int(($0 * 100).rounded())); self?.showLevel() }
 
-        previousButton = RoundButton("backward.fill", "上一首", 13, side: 30, target: self, action: #selector(tapPrevious))
-        toggleButton = RoundButton("play.fill", "播放", 14, side: 34, solid: true, target: self, action: #selector(tapToggle))
-        nextButton = RoundButton("forward.fill", "下一首", 13, side: 30, target: self, action: #selector(tapNext))
-        searchButton = RoundButton("magnifyingglass", "搜尋和音量", 14, side: 30, target: self, action: #selector(toggleDrawer))
+        previousButton = RoundButton("backward.fill", L("上一首"), 13, side: 30, target: self, action: #selector(tapPrevious))
+        toggleButton = RoundButton("play.fill", L("播放"), 14, side: 34, solid: true, target: self, action: #selector(tapToggle))
+        nextButton = RoundButton("forward.fill", L("下一首"), 13, side: 30, target: self, action: #selector(tapNext))
+        searchButton = RoundButton("magnifyingglass", L("搜尋和音量"), 14, side: 30, target: self, action: #selector(toggleDrawer))
         searchButton.keyEquivalent = "f"
         searchButton.keyEquivalentModifierMask = .command
 
@@ -123,7 +123,7 @@ final class PlayerPanel: NSViewController {
 
     /// The library, or the way to add it. Its button to close is where the search button was, so a second click closes it.
     private func makeTop() -> NSView {
-        let close = RoundButton("chevron.up", "收起", 13, side: 30, target: self, action: #selector(toggleDrawer))
+        let close = RoundButton("chevron.up", L("收起"), 13, side: 30, target: self, action: #selector(toggleDrawer))
         close.keyEquivalent = "f"
         close.keyEquivalentModifierMask = .command
         if api.isConnected {
@@ -131,12 +131,12 @@ final class PlayerPanel: NSViewController {
             self.library = library
             return library
         }
-        let connect = plain("magnifyingglass", "加上搜尋和歌單", 12, #selector(tapSetup))
-        connect.title = " 加上搜尋和歌單…"
+        let connect = plain("magnifyingglass", L("加上搜尋和歌單"), 12, #selector(tapSetup))
+        connect.title = " " + L("加上搜尋和歌單…")
         connect.imagePosition = .imageLeading
         connect.imageHugsTitle = true
         connect.font = .systemFont(ofSize: 13)
-        let hide = plain("xmark", "不再顯示", 10, #selector(hideOffer))
+        let hide = plain("xmark", L("不再顯示"), 10, #selector(hideOffer))
         hide.widthAnchor.constraint(equalToConstant: 24).isActive = true
         hide.heightAnchor.constraint(equalToConstant: 24).isActive = true
         let row = Self.row([connect, hide, Self.spacer(), close], spacing: 6)
@@ -146,12 +146,12 @@ final class PlayerPanel: NSViewController {
     }
 
     private func makeFooter() -> NSView {
-        let menu = icon("ellipsis", "選單", #selector(showMenu)), speaker = icon("speaker.wave.2.fill", "音量", #selector(toggleVolume))
-        let shuffle = icon("shuffle", "隨機播放", #selector(tapShuffle)), again = icon("repeat", "循環播放", #selector(tapRepeat))
+        let menu = icon("ellipsis", L("選單"), #selector(showMenu)), speaker = icon("speaker.wave.2.fill", L("音量"), #selector(toggleVolume))
+        let shuffle = icon("shuffle", L("隨機播放"), #selector(tapShuffle)), again = icon("repeat", L("循環播放"), #selector(tapRepeat))
         self.speaker = speaker; shuffleButton = shuffle; repeatButton = again
         var left = [shuffle, again], right = [speaker, menu]
         if api.isConnected {
-            let heart = icon("heart", "加入喜歡的歌曲", #selector(tapHeart)), devices = icon("laptopcomputer.and.iphone", "播放裝置", #selector(showDevices))
+            let heart = icon("heart", L("加入喜歡的歌曲"), #selector(tapHeart)), devices = icon("laptopcomputer.and.iphone", L("播放裝置"), #selector(showDevices))
             heartButton = heart
             left.insert(heart, at: 0); right.insert(devices, at: 0)
             besidesVolume = left + [devices]
@@ -185,8 +185,8 @@ final class PlayerPanel: NSViewController {
 
     private func showLevel() {
         let level = engine.volume, name = level == 0 ? "speaker.slash.fill" : level < 34 ? "speaker.wave.1.fill" : level < 67 ? "speaker.wave.2.fill" : "speaker.wave.3.fill"
-        speaker?.image = Self.image(name, "音量", 13)
-        speaker?.toolTip = "音量 \(level)%"
+        speaker?.image = Self.image(name, L("音量"), 13)
+        speaker?.toolTip = L("音量 %@%%", level)
         levelLabel.stringValue = "\(level)%"
     }
 
@@ -200,16 +200,16 @@ final class PlayerPanel: NSViewController {
             button?.contentTintColor = isOn ? accent ?? .controlAccentColor : .secondaryLabelColor
             button?.isEnabled = isEnabled
         }
-        mark(shuffleButton, "shuffle", player.shuffles ? "隨機播放：開" : "隨機播放：關", player.shuffles, canControl)
-        let modes: [Player.Repeat: String] = [.off: "循環播放：關", .context: "循環播放：整張", .track: "循環播放：這首歌"]
+        mark(shuffleButton, "shuffle", player.shuffles ? L("隨機播放：開") : L("隨機播放：關"), player.shuffles, canControl)
+        let modes: [Player.Repeat: String] = [.off: L("循環播放：關"), .context: L("循環播放：整張"), .track: L("循環播放：這首歌")]
         mark(repeatButton, player.repeats == .track ? "repeat.1" : "repeat", modes[player.repeats]!, player.repeats != .off, canControl)
         let isSong = player.uri.hasPrefix("spotify:track:")
-        mark(heartButton, isLiked ? "heart.fill" : "heart", isLiked ? "從喜歡的歌曲移除" : "加入喜歡的歌曲", isLiked, isSong)
+        mark(heartButton, isLiked ? "heart.fill" : "heart", isLiked ? L("從喜歡的歌曲移除") : L("加入喜歡的歌曲"), isLiked, isSong)
         guard heartButton != nil, isSong, likedURI != player.uri else { return }
         let uri = player.uri
         likedURI = uri
         isLiked = false
-        mark(heartButton, "heart", "加入喜歡的歌曲", false, true)
+        mark(heartButton, "heart", L("加入喜歡的歌曲"), false, true)
         likeTask?.cancel()
         likeTask = Task {
             guard let answer = try? await api.isLiked(uri), !Task.isCancelled, likedURI == uri else { return }
@@ -269,14 +269,14 @@ final class PlayerPanel: NSViewController {
             item.state = isActive ? .on : .off
             item.representedObject = device
         }
-        add("這台 Mac", "desktopcomputer", engine.player.isActive, nil)
+        add(L("這台 Mac"), "desktopcomputer", engine.player.isActive, nil)
         for device in others {
             let symbol = switch device.type { case "smartphone": "iphone"; case "tablet": "ipad"; case "computer": "laptopcomputer"; case "tv": "tv"; case "automobile": "car"; default: "hifispeaker" }
             add(device.name, symbol, device.isActive && !engine.player.isActive, device)
         }
         if others.isEmpty {
             menu.addItem(.separator())
-            menu.addItem(withTitle: "找不到其他裝置，先在上面打開 Spotify", action: nil, keyEquivalent: "").isEnabled = false
+            menu.addItem(withTitle: L("找不到其他裝置，先在上面打開 Spotify"), action: nil, keyEquivalent: "").isEnabled = false
         }
         return menu
     }
@@ -320,7 +320,7 @@ final class PlayerPanel: NSViewController {
 
     /// A magnifier only where there is something to search. With no row on top, the same button also closes.
     private func showUnfoldButton() {
-        let (name, label) = !extras.isEmpty ? ("chevron.up", "收起") : api.isConnected ? ("magnifyingglass", "搜尋和音量") : ("chevron.down", "更多")
+        let (name, label) = !extras.isEmpty ? ("chevron.up", L("收起")) : api.isConnected ? ("magnifyingglass", L("搜尋和音量")) : ("chevron.down", L("更多"))
         searchButton.image = Self.image(name, label, name == "magnifyingglass" ? 14 : 13)
         searchButton.toolTip = label
     }
@@ -365,22 +365,22 @@ final class PlayerPanel: NSViewController {
             setupButton.title = setup.button
         }
 
-        titleLabel.stringValue = hasSong ? player.title : "還沒有播放"
+        titleLabel.stringValue = hasSong ? player.title : L("還沒有播放")
         titleLabel.toolTip = titleLabel.stringValue
         let note: String? = switch engine.phase {
-        case .resting: "已休息，按播放恢復"
-        case .starting: "正在啟動…"
-        case _ where player.isPlayingElsewhere: "按播放移到這台 Mac"
-        case _ where !hasSong: api.isConnected ? "按搜尋選一首歌" : "在手機的 Spotify 選一首歌"
-        default: player.isActive ? nil : "這台 Mac 沒在播放"
+        case .resting: L("已休息，按播放恢復")
+        case .starting: L("正在啟動…")
+        case _ where player.isPlayingElsewhere: L("按播放移到這台 Mac")
+        case _ where !hasSong: api.isConnected ? L("按搜尋選一首歌") : L("在手機選一首歌")
+        default: player.isActive ? nil : L("這台 Mac 沒在播放")
         }
         artistLabel.stringValue = notice ?? note ?? player.artist
         artistLabel.toolTip = artistLabel.stringValue
         showUnfoldButton()
         markPlaying()
         let playing = player.isPlayingHere
-        toggleButton.image = Self.image(playing ? "pause.fill" : "play.fill", playing ? "暫停" : "播放", 14)
-        toggleButton.toolTip = playing ? "暫停" : player.isPlayingElsewhere ? "在這台 Mac 播放" : "播放"
+        toggleButton.image = Self.image(playing ? "pause.fill" : "play.fill", playing ? L("暫停") : L("播放"), 14)
+        toggleButton.toolTip = playing ? L("暫停") : player.isPlayingElsewhere ? L("在這台 Mac 播放") : L("播放")
         toggleButton.isEnabled = engine.phase != .starting
         let canControl = engine.phase == .ready && hasSong
         previousButton.isEnabled = canControl
@@ -397,11 +397,11 @@ final class PlayerPanel: NSViewController {
 
     private var setupMessage: (title: String, text: String, button: String)? {
         switch engine.phase {
-        case .failed(let reason): return ("無法播放", reason, "打開設定")
-        case .installing: return (engine.isSetUp ? "正在更新" : "正在下載", "正在從 Spotify 取得播放引擎，完成後會自動繼續。", "打開設定")
-        case .needsPairing where network.isBlocked: return ("手機找不到這台 Mac", "macOS 還沒允許 \(appName) 使用區域網路。", "打開設定")
-        case .needsPairing where engine.store.hasKey: return ("和手機配對", "在手機的 Spotify 點裝置圖示，選「\(engine.deviceName)」。", "打開設定")
-        default: return engine.isSetUp ? nil : ("歡迎使用 \(appName)", "還差幾步就能播放，只要設定一次。", "完成設定")
+        case .failed(let reason): return (L("無法播放"), reason, L("打開設定"))
+        case .installing: return (engine.isSetUp ? L("正在更新") : L("正在下載"), L("正在從 Spotify 取得播放引擎，完成後會自動繼續。"), L("打開設定"))
+        case .needsPairing where network.isBlocked: return (L("手機找不到這台 Mac"), L("macOS 還沒允許 %@ 使用區域網路。", appName), L("打開設定"))
+        case .needsPairing where engine.store.hasKey: return (L("和手機配對"), L("在手機的 Spotify 點裝置圖示，選「%@」。", engine.deviceName), L("打開設定"))
+        default: return engine.isSetUp ? nil : (L("歡迎使用 %@", appName), L("還差幾步就能播放，只要設定一次。"), L("完成設定"))
         }
     }
 
@@ -457,9 +457,9 @@ final class PlayerPanel: NSViewController {
 
     private func popUpMenu(at place: NSPoint, in source: NSView) {
         let menu = NSMenu()
-        menu.addItem(withTitle: "設定…", action: #selector(tapSetup), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: L("設定…"), action: #selector(tapSetup), keyEquivalent: ",").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "結束 \(appName)", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: L("結束 %@", appName), action: #selector(NSApplication.terminate), keyEquivalent: "q")
         popUp(menu, at: place, in: source)
     }
 

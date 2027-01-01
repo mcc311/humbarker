@@ -143,6 +143,12 @@ enum Scenes {
             let state = URLComponents(url: login.url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
             try? await app.api.finish(login, with: URL(string: "\(WebAPI.redirect)?code=c&state=\(state)")!)
             await panel("a-connected"); await panel("a-open", open: true); await panel("a-volume", open: true, volume: true); await panel("a-modes", open: true, modes: true); await settings("a-connected")
+            // Another language while the settings are open.
+            let open = Stage(NSHostingController(rootView: SettingsView(model: app.model)))
+            await pause(0.4); app.model.language = "ja"; await pause(0.4)
+            open.save(folder.appending(path: "a-language-settings.png"))
+            app.model.language = ""
+            open.close()
             await panel("b-search", open: true) { $0.type("歌") }
             await panel("b2-artists", open: true) { $0.type("歌"); $0.pick(3) }
             await panel("b3-last", open: true) { view in
