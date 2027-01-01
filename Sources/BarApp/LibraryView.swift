@@ -14,7 +14,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
     private let dismiss: () -> Void
     private let thumbnails = Thumbnails()
 
-    let search = NSSearchField()
+    let search = SearchField()
     /// Only during a search.
     private let kinds = PillMenu([L("全部")] + Music.Kind.allCases.map { LibraryView.titles[$0]! })
     private let backButton = NSButton()
@@ -56,20 +56,8 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
     func close() { task?.cancel(); thumbnails.close() }
 
     private func build(_ closeButton: NSView) {
-        search.placeholderAttributedString = NSAttributedString(string: L("搜尋 Spotify…"), attributes: [.font: NSFont.systemFont(ofSize: 15), .foregroundColor: NSColor.secondaryLabelColor])
-        search.font = .systemFont(ofSize: 15)
-        search.isBezeled = false
-        search.isBordered = false
-        search.drawsBackground = false
-        (search.cell as? NSSearchFieldCell)?.searchButtonCell = nil
-        let glass = NSImageView(image: NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)!.withSymbolConfiguration(.init(pointSize: 14, weight: .medium))!)
-        glass.contentTintColor = .secondaryLabelColor
-        glass.setContentHuggingPriority(.required, for: .horizontal)
         search.delegate = self
-        search.focusRingType = .none
-        let top = NSStackView(views: [glass, search, kinds, closeButton])
-        top.spacing = 8
-        top.edgeInsets = NSEdgeInsets(top: 0, left: Self.inset, bottom: 0, right: 12)
+        let top = search.row(with: [kinds, closeButton])
         kinds.setContentHuggingPriority(.required, for: .horizontal)
         kinds.setContentCompressionResistancePriority(.required, for: .horizontal)
         kinds.target = self; kinds.action = #selector(changeKind)
@@ -134,7 +122,7 @@ final class LibraryView: NSView, NSTableViewDataSource, NSTableViewDelegate, NSS
             heightAnchor.constraint(equalToConstant: Self.height),
             notice.centerXAnchor.constraint(equalTo: scroll.centerXAnchor), notice.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
             notice.widthAnchor.constraint(lessThanOrEqualTo: scroll.widthAnchor, constant: -40),
-            top.heightAnchor.constraint(equalToConstant: 54), openedRow.heightAnchor.constraint(equalToConstant: 28),
+            openedRow.heightAnchor.constraint(equalToConstant: 28),
         ] + ([top, line, openedRow, scroll] as [NSView]).map { $0.widthAnchor.constraint(equalTo: stack.widthAnchor) })
     }
 

@@ -28,8 +28,12 @@
 "下一首" = "Weiter";
 "搜尋和音量" = "Suche und Lautstärke";
 "收起" = "Schließen";
-"加上搜尋和歌單" = "Suche und Playlists hinzufügen";
-"加上搜尋和歌單…" = "Suche und Playlists hinzufügen…";
+"連結你的 Spotify，就能搜尋和看歌單。" = "Verbinde dein Spotify, um zu suchen und deine Playlists zu sehen.";
+"設定搜尋" = "Suche einrichten";
+"把這三格貼到網頁上。Redirect URI 貼好要按「Add」，最後勾選同意並存檔。" = "Füge diese drei Angaben auf der Seite ein. Klicke nach der Redirect URI auf „Add“, stimme dann zu und speichere.";
+"複製" = "Kopieren";
+"已複製" = "Kopiert";
+"建好了，下一步" = "Fertig, weiter";
 "不再顯示" = "Nicht mehr anzeigen";
 "選單" = "Menü";
 "隨機播放" = "Zufallswiedergabe";
@@ -113,8 +117,6 @@
 "設定" = "Einrichten";
 "改用別的 Client ID" = "Andere Client ID verwenden";
 "建立搜尋用的 app" = "App für die Suche anlegen";
-"名稱和說明隨意填。在「Redirect URI」貼上，按「Add」，再存檔。" = "Name und Beschreibung sind egal. Füge die Adresse bei „Redirect URI“ ein, klicke auf „Add“ und speichere.";
-"複製網址並打開網頁" = "Adresse kopieren und Seite öffnen";
 "我已經有 Client ID" = "Ich habe schon eine Client ID";
 "貼上 Client ID" = "Client ID einfügen";
 "在剛建立的 app 複製 Client ID。" = "Kopiere die Client ID der neuen App.";

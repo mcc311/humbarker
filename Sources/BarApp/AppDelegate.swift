@@ -43,7 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #else
         api = WebAPI(file: store.accountFile)
         #endif
-        api.onChange = { [weak self] in self?.settings.refresh() }
+        api.onChange = { [weak self] in self?.refresh() }
         model = SettingsModel(engine: engine, api: api, network: network)
         network.changed = { [weak self] in self?.refresh() }
         network.allowed = { [weak self] in self?.engine.restart() }
@@ -169,8 +169,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func makePlayer() -> PlayerPanel {
         PlayerPanel(engine: engine, api: api, network: network,
-                    playMusic: { [weak self] in self?.play($0, in: $1) }, openSettings: { [weak self] in self?.showSettings() })
+                    playMusic: { [weak self] in self?.play($0, in: $1) }, openSettings: { [weak self] in self?.showSettings() },
+                    setUpSearch: { [weak self] in self?.model.startSearchSetup(); self?.showSettings() })
     }
+
+    #if MOCK_ENGINE
+    /// As if this player were in the open panel when something changes.
+    func show(_ player: PlayerPanel) { self.player = player; refresh(); self.player = nil }
+    #endif
 
     func openPanel() {
         guard panel == nil, let button = item.button else { return }

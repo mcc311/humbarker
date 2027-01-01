@@ -11,6 +11,9 @@ final class PlayerPanel: NSViewController {
     /// What is around the capsule while the panel is open. Made anew each time, so the capsule alone stays light.
     private var extras: [NSView] = []
     private var library: LibraryView?
+    private(set) var offer: SearchOffer?
+    /// Whether the open drawer was made for a connected account.
+    private var drawerIsConnected = false
     private var speaker: NSButton?, heartButton: NSButton?, shuffleButton: NSButton?, repeatButton: NSButton?
     private var besidesVolume: [NSView] = []
     private var isLiked = false, likedURI = ""
@@ -20,7 +23,7 @@ final class PlayerPanel: NSViewController {
     private var distances: [(constraint: NSLayoutConstraint, alone: CGFloat, open: CGFloat)] = []
     private let engine: Engine
     private let network: LocalNetwork
-    private let openSettings: () -> Void
+    private let openSettings: () -> Void, setUpSearch: () -> Void
     var accentChanged: (NSColor?) -> Void = { _ in }
 
     private let cover = NSImageView()
@@ -44,12 +47,13 @@ final class PlayerPanel: NSViewController {
     private var clock: Timer?
     private var holdPositionUntil = Date.distantPast
 
-    init(engine: Engine, api: WebAPI, network: LocalNetwork, playMusic: @escaping (Music, MusicSource?) -> Void, openSettings: @escaping () -> Void) {
+    init(engine: Engine, api: WebAPI, network: LocalNetwork, playMusic: @escaping (Music, MusicSource?) -> Void, openSettings: @escaping () -> Void, setUpSearch: @escaping () -> Void) {
         self.engine = engine
         self.api = api
         self.playMusic = playMusic
         self.network = network
         self.openSettings = openSettings
+        self.setUpSearch = setUpSearch
         super.init(nibName: nil, bundle: nil)
     }
     required init?(coder: NSCoder) { nil }
@@ -131,18 +135,10 @@ final class PlayerPanel: NSViewController {
             self.library = library
             return library
         }
-        let connect = plain("magnifyingglass", L("加上搜尋和歌單"), 12, #selector(tapSetup))
-        connect.title = " " + L("加上搜尋和歌單…")
-        connect.imagePosition = .imageLeading
-        connect.imageHugsTitle = true
-        connect.font = .systemFont(ofSize: 13)
-        let hide = plain("xmark", L("不再顯示"), 10, #selector(hideOffer))
-        hide.widthAnchor.constraint(equalToConstant: 24).isActive = true
-        hide.heightAnchor.constraint(equalToConstant: 24).isActive = true
-        let row = Self.row([connect, hide, Self.spacer(), close], spacing: 6)
-        row.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 12)
-        row.heightAnchor.constraint(equalToConstant: 54).isActive = true
-        return row
+        let offer = SearchOffer(closeButton: close, setUp: setUpSearch, hide: { [weak self] in self?.hideOffer() }, dismiss: { [weak self] in self?.toggleDrawer() },
+                                resized: { [weak self] in (self?.view.window as? GlassPanel)?.fit() })
+        self.offer = offer
+        return offer
     }
 
     private func makeFooter() -> NSView {
@@ -293,6 +289,7 @@ final class PlayerPanel: NSViewController {
     @objc func toggleDrawer() {
         let opens = extras.isEmpty
         if opens {
+            drawerIsConnected = api.isConnected
             let top = showsTop ? [makeTop(), Divider()] : [], footer = makeFooter()
             extras = top + [footer]
             for (index, view) in top.enumerated() { playerBox.insertArrangedSubview(view, at: index) }
@@ -304,7 +301,7 @@ final class PlayerPanel: NSViewController {
         } else {
             view.window?.makeFirstResponder(nil)
             library?.close()
-            library = nil
+            library = nil; offer = nil
             speaker = nil; heartButton = nil; shuffleButton = nil; repeatButton = nil
             besidesVolume = []
             likeTask?.cancel(); likedURI = ""
@@ -315,24 +312,25 @@ final class PlayerPanel: NSViewController {
         searchButton.isHidden = opens && showsTop
         showUnfoldButton()
         (view.window as? GlassPanel)?.fit()
-        if let library { view.window?.makeFirstResponder(library.search) }
+        if let search = library?.search ?? offer?.search { view.window?.makeFirstResponder(search) }
     }
 
     /// A magnifier only where there is something to search. With no row on top, the same button also closes.
     private func showUnfoldButton() {
-        let (name, label) = !extras.isEmpty ? ("chevron.up", L("收起")) : api.isConnected ? ("magnifyingglass", L("搜尋和音量")) : ("chevron.down", L("更多"))
+        let (name, label) = !extras.isEmpty ? ("chevron.up", L("收起")) : showsTop ? ("magnifyingglass", L("搜尋和音量")) : ("chevron.down", L("更多"))
         searchButton.image = Self.image(name, label, name == "magnifyingglass" ? 14 : 13)
         searchButton.toolTip = label
     }
 
-    @objc func hideOffer() {
+    private func hideOffer() {
         UserDefaults.standard.set(true, forKey: Self.hidesOfferKey)
+        rebuildDrawer()
+    }
+
+    /// For a drawer that is open while what belongs in it changes.
+    private func rebuildDrawer() {
         guard !extras.isEmpty else { return }
-        extras.dropLast().forEach { $0.removeFromSuperview() }
-        extras = extras.suffix(1)
-        searchButton.isHidden = false
-        showUnfoldButton()
-        (view.window as? GlassPanel)?.fit()
+        toggleDrawer(); toggleDrawer()
     }
 
     override func viewDidAppear() {
@@ -376,6 +374,7 @@ final class PlayerPanel: NSViewController {
         }
         artistLabel.stringValue = notice ?? note ?? player.artist
         artistLabel.toolTip = artistLabel.stringValue
+        if !extras.isEmpty, drawerIsConnected != api.isConnected { rebuildDrawer() }
         showUnfoldButton()
         markPlaying()
         let playing = player.isPlayingHere

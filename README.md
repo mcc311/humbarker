@@ -28,7 +28,7 @@ menubar 的小狗叫小汪，牠在播放時會滑到左邊並開始吠，歌名
 
 key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Client ID 連結 Spotify 的 Web API。在設定面板的「搜尋和歌單」按「設定」：
 
-1. 按「複製網址並打開網頁」建立自己的 app，在 Redirect URI 貼上（`humbarker://callback`）。
+1. 按「打開網頁」建立自己的 app，把設定面板列出的三格複製過去（Redirect URI 是 `humbarker://callback`），存檔後按「建好了，下一步」。
 2. 複製 Client ID，回來按「貼上並連結」，在瀏覽器登入並允許。不需要 Client secret。
 
 搜尋框空著時，會列出最近搜尋後點過的 3 個（只存在這台 Mac，可以清除）、最近播放的 3 首，然後是歌單。

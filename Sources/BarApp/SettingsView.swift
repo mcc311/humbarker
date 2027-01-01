@@ -14,6 +14,12 @@ final class SettingsModel: ObservableObject {
     @Published var loginError: String?
     @Published var connectError: String?
     @Published var isConnecting = false
+    enum SearchSetup { case closed, create, paste }
+    @Published var search = SearchSetup.closed
+    /// Someone who has a Client ID only needs to connect again.
+    func startSearchSetup() {
+        if search == .closed, !WebAPI.isClientID(defaults.string(forKey: "clientID") ?? "") { search = .create }
+    }
     /// A newer version of this app, once GitHub has one.
     @Published private(set) var newVersion: String?
     @Published private(set) var isCheckingApp = false
@@ -60,7 +66,7 @@ final class SettingsModel: ObservableObject {
         Task {
             do {
                 let attempt = api.login(clientID: clientID)
-                if let answer = try await login.open(attempt.url) { try await api.finish(attempt, with: answer) }
+                if let answer = try await login.open(attempt.url) { try await api.finish(attempt, with: answer); search = .closed }
             } catch { connectError = error.localizedDescription }
             isConnecting = false
         }
@@ -110,13 +116,11 @@ struct SettingsView: View {
     /// Kept, because the login ends after 180 days and the Client ID does not.
     @AppStorage("clientID") private var clientID = ""
     @State private var newClientID = ""
-    @State private var search = SearchSetup.closed
+    @State private var hasOpenedAppPage: Bool
 
-    enum SearchSetup { case closed, create, paste }
-
-    init(model: SettingsModel, search: SearchSetup = .closed, hasKeyPage: Bool = false) {
+    init(model: SettingsModel, hasKeyPage: Bool = false, hasAppPage: Bool = false) {
         self.model = model
-        _search = State(initialValue: search)
+        _hasOpenedAppPage = State(initialValue: hasAppPage)
         _hasOpenedKeyPage = State(initialValue: hasKeyPage)
     }
 
@@ -245,7 +249,7 @@ struct SettingsView: View {
                 if let error = model.connectError { problem(error) }
             }
         } else {
-            switch search {
+            switch model.search {
             case .closed:
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -258,29 +262,42 @@ struct SettingsView: View {
                         if WebAPI.isClientID(clientID) {
                             Button(model.isConnecting ? L("取消") : L("連結")) { model.connect(clientID) }.buttonStyle(.borderedProminent)
                         } else {
-                            Button(L("設定")) { search = .create }
+                            Button(L("設定")) { model.search = .create }
                         }
                     }
                     if let error = model.connectError { problem(error) }
-                    if WebAPI.isClientID(clientID), !model.isConnecting { Button(L("改用別的 Client ID")) { search = .paste }.buttonStyle(.link) }
+                    if WebAPI.isClientID(clientID), !model.isConnecting { Button(L("改用別的 Client ID")) { model.search = .paste }.buttonStyle(.link) }
                 }
             case .create:
-                Step(1, of: 2, L("建立搜尋用的 app"), L("名稱和說明隨意填。在「Redirect URI」貼上，按「Add」，再存檔。")) {
-                    Button(L("複製網址並打開網頁"), action: openAppPage).buttonStyle(.borderedProminent)
-                    HStack {
-                        Button(L("我已經有 Client ID")) { search = .paste }
-                        Spacer()
-                        Button(L("取消")) { search = .closed }
+                Step(1, of: 2, L("建立搜尋用的 app"), L("把這三格貼到網頁上。Redirect URI 貼好要按「Add」，最後勾選同意並存檔。")) {
+                    VStack(spacing: 0) {
+                        ForEach(Self.appFields, id: \.name) { field in
+                            if field.name != Self.appFields[0].name { SwiftUI.Divider() }
+                            CopyRow(name: field.name, value: field.value)
+                        }
                     }
+                    .padding(.horizontal, 12)
+                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 10))
+                    HStack {
+                        if hasOpenedAppPage {
+                            Button(L("建好了，下一步")) { model.search = .paste }.buttonStyle(.borderedProminent)
+                            Button(L("再開一次網頁"), action: openAppPage)
+                        } else {
+                            Button(L("打開網頁"), action: openAppPage).buttonStyle(.borderedProminent)
+                            Button(L("我已經有 Client ID")) { model.search = .paste }
+                        }
+                        Spacer()
+                        Button(L("取消")) { model.search = .closed }
+                    }.controlSize(.large)
                 }
             case .paste:
                 Step(2, of: 2, L("貼上 Client ID"), L("在剛建立的 app 複製 Client ID。")) {
                     pasteRow("Client ID", $newClientID, isSecret: false, isBusy: model.isConnecting, L("貼上並連結"), L("連結"), connect)
                     HStack {
-                        Button(L("再開一次網頁"), action: openAppPage)
+                        Button(L("返回")) { model.search = .create }.disabled(model.isConnecting)
                         Button(L("取消")) {
                             if model.isConnecting { model.connect("") }
-                            search = .closed
+                            model.search = .closed
                         }
                     }.buttonStyle(.link)
                     promise(L("登入資料只存在這台 Mac，我們不會儲存或回傳。"))
@@ -303,11 +320,12 @@ struct SettingsView: View {
         model.connect(value)
     }
 
+    /// What Spotify's page asks for, by the names it uses. It cannot be filled in from here, and refuses names that start with "Spot".
+    private static let appFields = [(name: "App name", value: appName), (name: "App description", value: "Search for \(appName)"), (name: "Redirect URI", value: WebAPI.redirect)]
+
     private func openAppPage() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(WebAPI.redirect, forType: .string)
         model.connectError = nil
-        search = .paste
+        hasOpenedAppPage = true
         NSWorkspace.shared.open(URL(string: "https://developer.spotify.com/dashboard/create")!)
     }
 
@@ -418,6 +436,29 @@ struct SettingsView: View {
     }
     private func problem(_ text: String) -> some View {
         Text(text).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Something to paste elsewhere.
+private struct CopyRow: View {
+    let name: String, value: String
+    @State private var isCopied = false
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.caption).foregroundStyle(.secondary)
+                Text(value).textSelection(.enabled)
+            }
+            Spacer()
+            Button(isCopied ? L("已複製") : L("複製")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(value, forType: .string)
+                isCopied = true
+            }
+            .accessibilityLabel("\(isCopied ? L("已複製") : L("複製")) \(name)")
+        }
+        .padding(.vertical, 8)
     }
 }
 

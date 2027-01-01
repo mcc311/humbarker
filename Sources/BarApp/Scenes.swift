@@ -56,19 +56,28 @@ enum Scenes {
         let folder = URL(filePath: path)
         Task {
             let engine = app.engine!, data = engine.store.dataFolder
-            @MainActor func panel(_ name: String, open: Bool = false, volume: Bool = false, modes: Bool = false, hide: Bool = false, _ act: @MainActor (LibraryView) -> Void = { _ in }) async {
+            @MainActor func logIn() async {
+                let login = app.api.login(clientID: "mock")
+                let state = URLComponents(url: login.url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
+                try? await app.api.finish(login, with: URL(string: "\(WebAPI.redirect)?code=c&state=\(state)")!)
+            }
+            @MainActor func panel(_ name: String, open: Bool = false, volume: Bool = false, modes: Bool = false, type: String? = nil, hide: Bool = false, connect: Bool = false, _ act: @MainActor (LibraryView) -> Void = { _ in }) async {
                 let player = app.makePlayer(), stage = Stage(player)
                 await pause(0.4)
                 if open { player.toggleDrawer(); await pause(0.5) }
                 if volume { player.toggleVolume() }
-                if hide { player.hideOffer(); await pause(0.3) }
+                if let type { player.offer?.type(type); await pause(0.3) }
+                if hide { press(L("不再顯示"), in: stage.root); await pause(0.3) }
+                if connect { await logIn(); app.show(player); await pause(0.9) }
                 if modes { player.tapAll(); await pause(0.5); print("devices:", await player.deviceTitles()) }
                 if let view = find(stage.root) { act(view); await pause(0.9) }
                 stage.save(folder.appending(path: "\(name)-panel.png"))
                 stage.close()
             }
-            @MainActor func settings(_ name: String, _ search: SettingsView.SearchSetup = .closed, hasKeyPage: Bool = false) async {
-                let stage = Stage(NSHostingController(rootView: SettingsView(model: app.model, search: search, hasKeyPage: hasKeyPage)))
+            @MainActor func settings(_ name: String, _ search: SettingsModel.SearchSetup = .closed, hasKeyPage: Bool = false, hasAppPage: Bool = false) async {
+                app.model.search = search
+                defer { app.model.search = .closed }
+                let stage = Stage(NSHostingController(rootView: SettingsView(model: app.model, hasKeyPage: hasKeyPage, hasAppPage: hasAppPage)))
                 await pause(0.4)
                 stage.save(folder.appending(path: "\(name)-settings.png"))
                 stage.close()
@@ -131,17 +140,17 @@ enum Scenes {
             await panel("4-pairing"); await settings("4-pairing")
             try? Data().write(to: data.appending(path: "pair-now"))
             await until { engine.phase == .ready }
-            await panel("5-paired"); await settings("5-paired"); await settings("5b-create", .create); await settings("5c-paste", .paste)
+            await panel("5-paired"); await settings("5-paired"); await settings("5b-create", .create); await settings("5b2-opened", .create, hasAppPage: true); await settings("5c-paste", .paste)
             engine.play()
             await until { engine.player.isPlayingHere }
             await panel("6-playing"); await panel("6-playing-open", open: true)
-            await panel("6b-hidden", open: true, hide: true); await panel("6c-hidden-again", open: true)
+            await panel("6a-typed", open: true, type: "周")
+            await panel("6d-connects-while-open", open: true, connect: true); app.api.disconnect()
+            await panel("6b-hidden", open: true, type: "周", hide: true); await panel("6c-hidden-again", open: true)
             engine.next()
             await pause(0.3)
             await panel("7-long-title")
-            let login = app.api.login(clientID: "mock")
-            let state = URLComponents(url: login.url, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
-            try? await app.api.finish(login, with: URL(string: "\(WebAPI.redirect)?code=c&state=\(state)")!)
+            await logIn()
             await panel("a-connected"); await panel("a-open", open: true); await panel("a-volume", open: true, volume: true); await panel("a-modes", open: true, modes: true); await settings("a-connected")
             // Another language while the settings are open.
             let open = Stage(NSHostingController(rootView: SettingsView(model: app.model)))
@@ -215,6 +224,11 @@ enum Scenes {
     }
 
     private static func find(_ view: NSView) -> LibraryView? { view as? LibraryView ?? view.subviews.lazy.compactMap(find).first }
+
+    private static func press(_ title: String, in view: NSView) {
+        if let button = view as? NSButton, button.title == title { return button.performClick(nil) }
+        view.subviews.forEach { press(title, in: $0) }
+    }
 
     private static func memory(_ label: String) {
         var info = task_vm_info_data_t()
