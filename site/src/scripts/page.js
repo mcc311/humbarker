@@ -1,4 +1,6 @@
 import { Dog } from "../shared/dog.js"
+import "../shared/stories.js"
+import "../shared/edges.js"
 
 // The language menu. The choice is remembered for the next visit.
 {
@@ -40,18 +42,12 @@ Dog.make(document.querySelector(".speaker .shut"))(Dog.quiet); Dog.make(document
     if (Dog.still || pass?.playState === "running") return
     const far = text.offsetWidth - title.offsetWidth + 20
     if (far <= 20) return
-    const there = 900 + far * 22, whole = there + 1500
+    const there = 900 + far * (innerWidth > 760 ? 22 : 12), whole = there + 1500
     pass = text.animate([{ transform: "none" }, { transform: "none", offset: 900 / whole }, { transform: `translateX(${-far}px)`, offset: there / whole }, { transform: `translateX(${-far}px)`, offset: (there + 1000) / whole, easing: "ease-in-out" }, { transform: "none" }], whole)
   }
   bar.addEventListener("pointerenter", play)
   new IntersectionObserver(entries => { here = entries.at(-1).isIntersecting; if (here) play() }, { threshold: .9 }).observe(bar)
   if (!Dog.still) setInterval(() => { if (here && !document.hidden) draw(Dog.at(performance.now())) }, 160)
-}
-
-// On phones the features are cards side by side, with a dot for each
-{
-  const cards = document.querySelector(".tiles"), dots = [...document.querySelectorAll(".dots i")]
-  cards.addEventListener("scroll", () => { const now = Math.round(cards.scrollLeft / (cards.scrollWidth - cards.clientWidth) * (dots.length - 1)); dots.forEach((dot, index) => dot.classList.toggle("on", index === now)) }, { passive: true })
 }
 
 // A page is "here" while most of it can be seen: its cards come in then

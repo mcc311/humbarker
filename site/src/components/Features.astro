@@ -1,16 +1,16 @@
 ---
-// What else it can do: fields of colour on a computer, cards side by side on a phone
+// What else it can do: fields of colour on a computer, one after another on a phone
 import { barks } from "../languages.js"
 import Phrases from "./Phrases.astro"
 const { t } = Astro.props
 ---
 <section class="band page features"><div class="wrap"><h2>{t.features}</h2><div class="tiles">
   <div class="tile light"><div class="sizes"><p><strong>{t.megabytes}<small>{t.unit}</small></strong>{t.size}</p><p><strong>65<small>{t.unit}</small></strong>{t.memory}</p></div><h3><Phrases text={t.light} /></h3></div>
-  <div class="tile tongues"><div class="barking" aria-hidden="true"><div class="speaker"><svg class="big shut" viewBox="-20 0 680 640"></svg><svg class="big open" viewBox="-20 0 680 640"></svg></div><div class="says">{barks(t.code).map(([lang, bark], turn) => <span lang={lang} style={`--turn:${turn}`}>{bark}</span>)}</div></div><h3><Phrases text={t.languages} /></h3></div>
-  <div class="tile marquee"><div class="long" aria-hidden="true"><svg class="mini" viewBox="0 0 986 634" aria-hidden="true"></svg><span class="slide"><b>{t.longTitle}</b></span></div>
+  <div class="tile tongues" data-time="6600"><div class="barking" aria-hidden="true"><div class="speaker"><svg class="big shut" viewBox="-20 0 680 640"></svg><svg class="big open" viewBox="-20 0 680 640"></svg></div><div class="says">{barks(t.code).map(([lang, bark], turn) => <span lang={lang} style={`--turn:${turn}`}>{bark}</span>)}</div></div><h3><Phrases text={t.languages} /></h3></div>
+  <div class="tile marquee" data-time="7600"><div class="long" aria-hidden="true"><svg class="mini" viewBox="0 0 986 634" aria-hidden="true"></svg><span class="slide"><b>{t.longTitle}</b></span></div>
     <h3><Phrases text={t.marquee} /></h3></div>
   <div class="tile phoney"><ul aria-hidden="true"><li><svg viewBox="0 0 24 24"><path d="M7.500 2.500h9v19h-9zM11 19h2"/></svg>{t.thisPhone}</li><li class="on"><svg viewBox="0 0 24 24"><path d="M4.500 5h15v10.500h-15zM2 19h20"/></svg>{t.yourMac}<svg class="bars" viewBox="0 0 16 16"><path d="M2 6v4M6 2v12M10 4v8M14 6.500v3"/></svg></li></ul>
     <h3><Phrases text={t.remote} /></h3></div>
   <div class="tile keys"><div class="caps" aria-hidden="true"><kbd>⌘F</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>{t.return}</kbd><kbd>esc</kbd></div>
     <h3>{t.keyboard}</h3></div>
-</div><div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div></div></section>
+</div></div></section>
