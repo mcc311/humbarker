@@ -48,7 +48,7 @@ key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Cl
 
 ## 發佈
 
-第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。GitHub 的發佈標籤要寫成 `v<版本>`，app 靠它判斷有沒有新版。
+第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。做 DMG 的安裝畫面需要 [uv](https://docs.astral.sh/uv/)。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。GitHub 的發佈標籤要寫成 `v<版本>`，app 靠它判斷有沒有新版。
 
 ## 網站
 

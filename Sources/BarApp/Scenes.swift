@@ -67,8 +67,8 @@ enum Scenes {
                 stage.save(folder.appending(path: "\(name)-panel.png"))
                 stage.close()
             }
-            @MainActor func settings(_ name: String, _ search: SettingsView.SearchSetup = .closed) async {
-                let stage = Stage(NSHostingController(rootView: SettingsView(model: app.model, search: search)))
+            @MainActor func settings(_ name: String, _ search: SettingsView.SearchSetup = .closed, hasKeyPage: Bool = false) async {
+                let stage = Stage(NSHostingController(rootView: SettingsView(model: app.model, search: search, hasKeyPage: hasKeyPage)))
                 await pause(0.4)
                 stage.save(folder.appending(path: "\(name)-settings.png"))
                 stage.close()
@@ -125,7 +125,7 @@ enum Scenes {
             engine.install()
             await settings("2-downloading")
             await until { engine.phase == .needsKey }
-            await settings("3-key")
+            await settings("3-key"); await settings("3b-paste", hasKeyPage: true)
             try? await engine.save(key: "demo")
             await until { engine.phase == .needsPairing }
             await panel("4-pairing"); await settings("4-pairing")

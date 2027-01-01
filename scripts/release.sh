@@ -26,11 +26,8 @@ codesign --verify --strict "$app"
 ditto -c -k --keepParent "$app" "$work/app.zip"
 notarize "$work/app.zip" "$app"
 
-mkdir "$work/disk"
-ditto "$app" "$work/disk/$APP_NAME.app"
-ln -s /Applications "$work/disk/Applications"
 rm -f "$dmg"
-hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$work/disk" -fs HFS+ -format ULMO "$dmg"
+scripts/make-dmg.sh "$app" "$dmg"
 codesign --timestamp --sign "$SIGN_ID" "$dmg"
 notarize "$dmg" "$dmg"
 [[ -n "$skip" ]] || { spctl -a -vv "$app"; spctl -a -vv -t open --context context:primary-signature "$dmg"; }

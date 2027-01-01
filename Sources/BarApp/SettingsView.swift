@@ -114,9 +114,10 @@ struct SettingsView: View {
 
     enum SearchSetup { case closed, create, paste }
 
-    init(model: SettingsModel, search: SearchSetup = .closed) {
+    init(model: SettingsModel, search: SearchSetup = .closed, hasKeyPage: Bool = false) {
         self.model = model
         _search = State(initialValue: search)
+        _hasOpenedKeyPage = State(initialValue: hasKeyPage)
     }
 
     private var engine: Engine { model.engine }
@@ -142,13 +143,12 @@ struct SettingsView: View {
     private static let site = "https://humbarker.mcc311.me"
 
     private var terms: some View {
-        Step(L("開始之前"), L("小汪會住在選單列，放歌時叫給你聽。%@ 是非官方的 Spotify 播放器，用你自己的 Premium 帳號，只供個人使用。", appName)) {
+        Step(L("開始之前"), L("%@ 是非官方的 Spotify 播放器，用你自己的 Premium 帳號，只供個人使用。", appName)) {
             HStack(spacing: 16) {
                 Link(L("使用條款"), destination: URL(string: "\(Self.site)/terms.html")!)
                 Link(L("隱私權政策"), destination: URL(string: "\(Self.site)/privacy.html")!)
             }
-            caption(L("按「同意並繼續」，表示你看過並同意這兩份內容。"))
-            Button(L("同意並繼續"), action: model.agree).buttonStyle(.borderedProminent)
+            Button(L("同意並繼續"), action: model.agree).buttonStyle(.borderedProminent).controlSize(.large)
         }
     }
 
@@ -156,12 +156,13 @@ struct SettingsView: View {
 
     @ViewBuilder private var setup: some View {
         if engine.build == nil {
-            Step(1, of: 3, L("下載播放引擎"), L("由 Spotify 官方提供，約 11 MB。需要 Spotify Premium。")) {
-                if engine.phase == .installing { busy(L("下載中…")) } else { Button(L("下載")) { engine.install() }.buttonStyle(.borderedProminent) }
+            Step(1, of: 3, L("下載播放引擎"), L("由 Spotify 官方提供，約 11 MB。")) {
+                if engine.phase == .installing { busy(L("下載中…")) } else { Button(L("下載")) { engine.install() }.buttonStyle(.borderedProminent).controlSize(.large) }
                 failure
             }
         } else if !engine.store.hasKey {
-            Step(2, of: 3, L("取得你的 key"), L("在網頁登入 Spotify，按「Generate API Key」並複製，再回來這裡貼上。")) { keyEntry }
+            if hasOpenedKeyPage { Step(2, of: 3, L("貼上你的 key")) { keyEntry } }
+            else { Step(2, of: 3, L("取得你的 key"), L("登入 Spotify，按「Generate API Key」，再複製。")) { keyEntry } }
         } else {
             Step(3, of: 3, L("在手機選這台 Mac"), L("手機連同一個 Wi-Fi，在 Spotify 點裝置圖示，選「%@」。", engine.deviceName)) { pairing }
         }
@@ -175,8 +176,9 @@ struct SettingsView: View {
             HStack {
                 Button(L("打開網頁"), action: openKeyPage).buttonStyle(.borderedProminent)
                 Button(L("我已經有 key")) { hasOpenedKeyPage = true }
-            }
+            }.controlSize(.large)
         }
+        keyPromise
         if let keyError { problem(keyError) }
     }
 
@@ -222,6 +224,7 @@ struct SettingsView: View {
             Button(L("打開網頁"), action: openKeyPage)
             Button(L("取消")) { isReplacingKey = false; key = ""; keyError = nil }
         }.buttonStyle(.link)
+        keyPromise
         if let keyError { problem(keyError) }
     }
 
@@ -248,7 +251,7 @@ struct SettingsView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("搜尋和歌單"))
-                            caption(L("選用。不設定也能播放，用手機選歌。"))
+                            caption(L("選用，不設定也能播放。"))
                         }
                         Spacer()
                         if model.isConnecting { ProgressView().controlSize(.small) }
@@ -271,9 +274,8 @@ struct SettingsView: View {
                     }
                 }
             case .paste:
-                Step(2, of: 2, L("貼上 Client ID"), L("在剛建立的 app 複製 Client ID，再到瀏覽器按允許。")) {
+                Step(2, of: 2, L("貼上 Client ID"), L("在剛建立的 app 複製 Client ID。")) {
                     pasteRow("Client ID", $newClientID, isSecret: false, isBusy: model.isConnecting, L("貼上並連結"), L("連結"), connect)
-                    caption("Redirect URI: \(WebAPI.redirect)").textSelection(.enabled)
                     HStack {
                         Button(L("再開一次網頁"), action: openAppPage)
                         Button(L("取消")) {
@@ -281,6 +283,7 @@ struct SettingsView: View {
                             search = .closed
                         }
                     }.buttonStyle(.link)
+                    promise(L("登入資料只存在這台 Mac，我們不會儲存或回傳。"))
                     if let error = model.connectError { problem(error) }
                 }
             }
@@ -351,7 +354,7 @@ struct SettingsView: View {
                     ForEach([5, 10, 30], id: \.self) { Text(L("%@ 分鐘後", $0)).tag($0) }
                     Text(L("永不")).tag(0)
                 }
-                caption(L("關閉後幾乎不佔記憶體，但手機會暫時找不到這台 Mac，按播放就會恢復。"))
+                caption(L("關閉時手機找不到這台 Mac，按播放就會恢復。"))
             }
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -402,6 +405,14 @@ struct SettingsView: View {
         }
     }
 
+    private var keyPromise: some View { promise(L("你的 key 只存在這台 Mac，我們不會儲存或回傳。")) }
+
+    /// What happens to a secret, as easy to read as the step itself.
+    private func promise(_ text: String) -> some View {
+        Label { Text(text).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "lock.fill").foregroundStyle(.green) }
+            .fontWeight(.medium)
+    }
+
     private func caption(_ text: String) -> some View {
         Text(text).font(.caption).fontWeight(.regular).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
@@ -412,11 +423,11 @@ struct SettingsView: View {
 
 /// The one step to do now.
 private struct Step<Content: View>: View {
-    let place: String?, title: String, text: String
+    let place: (number: Int, count: Int)?, title: String, text: String?
     let content: Content
 
-    init(_ number: Int, of count: Int, _ title: String, _ text: String, @ViewBuilder content: () -> Content) {
-        place = L("第 %1$@ 步，共 %2$@ 步", number, count); self.title = title; self.text = text; self.content = content()
+    init(_ number: Int, of count: Int, _ title: String, _ text: String? = nil, @ViewBuilder content: () -> Content) {
+        place = (number, count); self.title = title; self.text = text; self.content = content()
     }
 
     init(_ title: String, _ text: String, @ViewBuilder content: () -> Content) {
@@ -424,16 +435,26 @@ private struct Step<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                if let place { Text(place).font(.caption).foregroundStyle(.secondary) }
-                Text(title).font(.title3.weight(.semibold))
-                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 14) {
+            if let place { dots(place.number, place.count) }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.title2.weight(.semibold))
+                if let text { Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
+    }
+
+    private func dots(_ number: Int, _ count: Int) -> some View {
+        HStack(spacing: 5) {
+            ForEach(1...count, id: \.self) { index in
+                Capsule().fill(index <= number ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary)).frame(width: index == number ? 20 : 7, height: 7)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(L("第 %1$@ 步，共 %2$@ 步", number, count))
     }
 }
 
