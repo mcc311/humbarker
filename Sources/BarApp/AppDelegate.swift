@@ -2,7 +2,8 @@ import AppKit
 import BarCore
 
 let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "MenubarPlayer"
-let bundleID = Bundle.main.bundleIdentifier ?? "dev.local.menubar-player"
+let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+let bundleID = Bundle.main.bundleIdentifier ?? "io.github.mcc311.humbarker"
 
 /// Gives freed memory back to the system once a window is really gone.
 @MainActor
@@ -20,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var playTask: Task<Void, Never>?
     private(set) lazy var stage = MenuBarStage(item)
     private(set) var model: SettingsModel!
-    private var nowPlaying: NowPlaying!
+    private var nowPlaying: NowPlaying?
     private let network = LocalNetwork()
     private var updateTimer: Timer?
     private(set) var panel: GlassPanel?
@@ -48,8 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         network.allowed = { [weak self] in self?.engine.restart() }
         engine.idleLimit = model.idleLimit
         model.preferencesChanged = { [weak self] in self?.refresh() }
+        model.agreed = { [weak self] in self?.begin() }
         settings = SettingsWindow(model: model)
-        nowPlaying = NowPlaying(engine: engine)
         engine.onChange = { [weak self] in self?.refresh() }
 
         NSApp.mainMenu = shortcuts()
@@ -58,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.action = #selector(click)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseDown])
         refresh()
-        engine.start()
+        if model.hasAgreed { begin() }
 
         let timer = Timer(timeInterval: 86400, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkForUpdate() }
@@ -66,7 +67,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer.tolerance = 3600
         RunLoop.main.add(timer, forMode: .common)
         updateTimer = timer
-        checkForUpdate()
 
         #if MOCK_ENGINE
         if Scenes.run(self) { return }
@@ -85,8 +85,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { engine.shutdown() }
 
-    private func openFront() { engine.isSetUp ? openPanel() : settings.show() }
-    private func checkForUpdate() { Task { await engine.update() } }
+    private func openFront() { model.hasAgreed && engine.isSetUp ? openPanel() : settings.show() }
+
+    /// Nothing connects or plays before the terms are accepted.
+    private func begin() {
+        nowPlaying = NowPlaying(engine: engine)
+        engine.start()
+        checkForUpdate()
+    }
+
+    private func checkForUpdate() {
+        guard model.hasAgreed else { return }
+        Task { await engine.update() }
+        model.checkForNewApp(quietly: true)
+    }
 
     private func refresh() {
         let player = engine.player
@@ -105,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.player?.refresh()
         panel?.fit()
         settings.refresh()
-        nowPlaying.refresh()
+        nowPlaying?.refresh()
     }
 
     /// The newest choice wins. Goes on when the panel closes.
@@ -130,6 +142,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        if let version = model.newVersion {
+            menu.addItem(withTitle: "下載新版 \(version)…", action: #selector(showNewVersion), keyEquivalent: "").target = self
+            menu.addItem(.separator())
+        }
         menu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "結束 \(appName)", action: #selector(NSApplication.terminate), keyEquivalent: "q")
@@ -146,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func togglePanel() {
         if let panel { return panel.close() }
+        guard model.hasAgreed else { return settings.show() }
         // The click that closes the panel also reaches the icon: do not open it again.
         if Date().timeIntervalSince(panelClosed) > 0.3 { openPanel() }
     }
@@ -174,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async { [weak self] in self?.item.button?.highlight(self?.panel != nil) }
     }
 
+    @objc private func showNewVersion() { NSWorkspace.shared.open(AppRelease.page) }
     @objc private func showSettings() { panel?.close(); settings.show() }
 
     /// A menu bar app never shows its main menu, but the menu is what makes ⌘V and the like work.

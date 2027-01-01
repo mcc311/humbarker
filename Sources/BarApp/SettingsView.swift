@@ -14,10 +14,43 @@ final class SettingsModel: ObservableObject {
     @Published var loginError: String?
     @Published var connectError: String?
     @Published var isConnecting = false
+    /// A newer version of this app, once GitHub has one.
+    @Published private(set) var newVersion: String?
+    @Published private(set) var isCheckingApp = false
+    @Published private(set) var appCheck: String?
 
     init(engine: Engine, api: WebAPI, network: LocalNetwork) { self.engine = engine; self.api = api; self.network = network }
 
     func refresh() { objectWillChange.send() }
+
+    /// Raise this when the terms change, and everyone is asked again.
+    private static let terms = 1
+    var agreed: () -> Void = {}
+    var hasAgreed: Bool { defaults.integer(forKey: "agreedTerms") >= Self.terms }
+    func agree() {
+        guard !hasAgreed else { return }
+        defaults.set(Self.terms, forKey: "agreedTerms")
+        refresh()
+        agreed()
+    }
+
+    /// The daily check says nothing when it fails.
+    func checkForNewApp(quietly: Bool = false) {
+        guard !isCheckingApp else { return }
+        isCheckingApp = true
+        appCheck = nil
+        Task {
+            do {
+                #if MOCK_ENGINE
+                newVersion = try await AppRelease.newer(than: appVersion, send: Scenes.send)
+                #else
+                newVersion = try await AppRelease.newer(than: appVersion)
+                #endif
+                if !quietly, newVersion == nil { appCheck = "已經是最新版。" }
+            } catch { if !quietly { appCheck = error.localizedDescription } }
+            isCheckingApp = false
+        }
+    }
 
     func connect(_ clientID: String) {
         guard !isConnecting else { return login.cancel() }
@@ -80,7 +113,9 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            if engine.isSetUp {
+            if !model.hasAgreed {
+                Section { terms }
+            } else if engine.isSetUp {
                 Section { playback; library }
                 general
             } else {
@@ -90,6 +125,21 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Before anything else
+
+    private static let site = "https://humbarker.mcc311.me"
+
+    private var terms: some View {
+        Step("開始之前", "小汪會住在選單列，放歌時叫給你聽。\(appName) 是非官方的 Spotify 播放器，用你自己的 Premium 帳號，只供個人使用。") {
+            HStack(spacing: 16) {
+                Link("使用條款", destination: URL(string: "\(Self.site)/terms.html")!)
+                Link("隱私權政策", destination: URL(string: "\(Self.site)/privacy.html")!)
+            }
+            caption("按「同意並繼續」，表示你看過並同意這兩份內容。")
+            Button("同意並繼續", action: model.agree).buttonStyle(.borderedProminent)
+        }
     }
 
     // MARK: Setup
@@ -290,6 +340,20 @@ struct SettingsView: View {
                 }
                 caption("關閉後幾乎不佔記憶體，但手機會暫時找不到這台 Mac，按播放就會恢復。")
             }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("\(appName) \(appVersion)")
+                    Spacer()
+                    if model.isCheckingApp { busy("檢查中…") }
+                    else if let version = model.newVersion { Link("下載 \(version)", destination: AppRelease.page).buttonStyle(.borderedProminent) }
+                    else { Button("檢查更新") { model.checkForNewApp() } }
+                }
+                if let text = model.appCheck { caption(text) }
+            }
+            HStack(spacing: 16) {
+                Link("使用條款", destination: URL(string: "\(Self.site)/terms.html")!)
+                Link("隱私權政策", destination: URL(string: "\(Self.site)/privacy.html")!)
+            }.font(.caption)
         }
     }
 
@@ -335,17 +399,21 @@ struct SettingsView: View {
 
 /// The one step to do now.
 private struct Step<Content: View>: View {
-    let number: Int, count: Int, title: String, text: String
+    let place: String?, title: String, text: String
     let content: Content
 
     init(_ number: Int, of count: Int, _ title: String, _ text: String, @ViewBuilder content: () -> Content) {
-        self.number = number; self.count = count; self.title = title; self.text = text; self.content = content()
+        place = "第 \(number) 步，共 \(count) 步"; self.title = title; self.text = text; self.content = content()
+    }
+
+    init(_ title: String, _ text: String, @ViewBuilder content: () -> Content) {
+        place = nil; self.title = title; self.text = text; self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("第 \(number) 步，共 \(count) 步").font(.caption).foregroundStyle(.secondary)
+                if let place { Text(place).font(.caption).foregroundStyle(.secondary) }
                 Text(title).font(.title3.weight(.semibold))
                 Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

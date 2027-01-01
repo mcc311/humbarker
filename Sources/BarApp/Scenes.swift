@@ -43,6 +43,7 @@ enum Scenes {
         case "/v1/search":
             let nothing = request.url!.query()!.contains("nothing")
             answer = nothing ? [:] : ["best_match": ["items": [entry("artist", 1, "歌手 1")]], "tracks": some("track", 6, "歌曲"), "playlists": some("playlist", 6, "歌單"), "albums": some("album", 6, "專輯"), "artists": some("artist", 6, "歌手")]
+        case "/repos/mcc311/humbarker/releases/latest": answer = ["tag_name": "v9.0.0"]
         default: status = 404; answer = [:]
         }
         return (try JSONSerialization.data(withJSONObject: answer), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
@@ -73,6 +74,10 @@ enum Scenes {
                 stage.close()
             }
             await pause(0.3)
+            if !app.model.hasAgreed {
+                if environment["MOCK_DAILY"] == nil { await panel("0-terms"); await settings("0-terms"); print("before the terms:", engine.phase, "running", engine.isRunning) }
+                app.model.agree()
+            }
             memory("launched")
             if environment["MOCK_DAILY"] != nil {
                 await until { engine.phase == .ready }
