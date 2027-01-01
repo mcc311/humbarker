@@ -28,7 +28,7 @@ import { Dog } from "../shared/dog.js"
   new IntersectionObserver(entries => { seen = entries.at(-1).isIntersecting; go() }).observe(button)
   say(); draw(Dog.still ? Dog.loud : Dog.at(0, true)); go()
 }
-Dog.make(document.querySelector(".asleep"))(Dog.quiet); Dog.make(document.querySelector(".mark"))(Dog.loud)
+Dog.make(document.querySelector(".awake"))(Dog.loud); Dog.make(document.querySelector(".mark"))(Dog.loud)
 Dog.make(document.querySelector(".speaker .shut"))(Dog.quiet); Dog.make(document.querySelector(".speaker .open"))(Dog.loud)
 
 // A title that is too long passes by, and again when the pointer comes over it

@@ -10,7 +10,7 @@ const { t } = Astro.props
     <div class="copy">
       <h1><Phrases text={t.title} /></h1>
       <p><Phrases text={t.intro} /></p>
-      <a class="button" href="#steps">{t.button}</a>
+      <div class="ways"><a class="button" href="#ready">{t.download}</a><a href="#steps">{t.button}</a></div>
     </div>
     <div class="show">
       <div class="record" aria-hidden="true"><i></i></div><div class="notes" aria-hidden="true"></div>

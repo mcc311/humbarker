@@ -4,6 +4,12 @@ macOS menubar 上的輕量 Spotify 播放器。AppKit 播放面板（macOS 26 �
 
 需要 Apple Silicon Mac、macOS 14 以上和 Spotify Premium。
 
+## 安裝
+
+從 [Releases](https://github.com/mcc311/humbarker/releases/latest) 下載 DMG，把 HumBarker 拖到「應用程式」，或用 Homebrew：
+
+    brew install --cask mcc311/tap/humbarker
+
 ## 編譯
 
     scripts/build-app.sh        # 產生 dist/HumBarker.app
@@ -48,7 +54,7 @@ key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Cl
 
 ## 發佈
 
-第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。做 DMG 的安裝畫面需要 [uv](https://docs.astral.sh/uv/)。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。GitHub 的發佈標籤要寫成 `v<版本>`，app 靠它判斷有沒有新版。
+第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。做 DMG 的安裝畫面需要 [uv](https://docs.astral.sh/uv/)。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。GitHub 的發佈標籤要寫成 `v<版本>`，app 靠它判斷有沒有新版。發佈後再把 `site/src/release.js` 的版本（網站的下載按鈕）和 `homebrew-tap` 的 `Casks/humbarker.rb`（版本和 sha256）改成新的。
 
 ## 網站
 
