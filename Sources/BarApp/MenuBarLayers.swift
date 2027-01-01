@@ -64,27 +64,6 @@ final class BarkingDog: MenuBarLayer {
         CATransaction.commit()
         ink.opacity = isDimmed ? 0.4 : 1
     }
-
-    func run(_ way: Way) { ink.add(way.animation("transform.translation.x"), forKey: "run") }
-}
-
-/// From one place to another, counted from where the view stands.
-struct Way {
-    var from: CGFloat = 0, to: CGFloat = 0
-    /// Points per second.
-    var speed: CGFloat = 120
-    var time: Double { max(0.2, Double(abs(from - to) / speed)) }
-
-    @MainActor func animation(_ key: String) -> CABasicAnimation {
-        let move = CABasicAnimation(keyPath: key)
-        move.fromValue = from
-        move.toValue = to
-        move.duration = time
-        move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        move.fillMode = .forwards
-        move.isRemovedOnCompletion = to == 0
-        return move
-    }
 }
 
 /// A song title. One that is too long passes by once, and again when the pointer comes over it.
@@ -96,12 +75,19 @@ final class ScrollingTitle: MenuBarLayer {
     private let overflow: CGFloat
     private let edge = CAGradientLayer()
 
-    func fade(in appears: Bool) {
+    func appear(after wait: Double) {
+        fade(from: 0, to: 1, for: 0.25, after: wait)
+        pass(after: wait)
+    }
+    func disappear(in seconds: Double) { fade(from: 1, to: 0, for: seconds, after: 0) }
+    private func fade(from: Double, to: Double, for seconds: Double, after wait: Double) {
         let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = appears ? 0 : 1
-        fade.toValue = appears ? 1 : 0
-        fade.duration = appears ? 0.3 : 0.15
-        if !appears { fade.fillMode = .forwards; fade.isRemovedOnCompletion = false }
+        fade.fromValue = from
+        fade.toValue = to
+        fade.duration = seconds
+        fade.beginTime = CACurrentMediaTime() + wait
+        fade.fillMode = .both
+        fade.isRemovedOnCompletion = to == 1
         ink.add(fade, forKey: "fade")
     }
 
@@ -136,12 +122,6 @@ final class ScrollingTitle: MenuBarLayer {
 
     override func mouseEntered(with event: NSEvent) { if ink.animation(forKey: "pass") == nil { pass(after: 0) } }
 
-    /// Uncovered from the right as the dog comes along, or covered again as it goes.
-    func run(_ way: Way) {
-        edge.add(way.animation("transform.translation.x"), forKey: "run")
-        if way.to == 0 { pass(after: way.time) }
-    }
-
     private func pass(after wait: Double) {
         guard overflow > 0 else { return }
         let path = Self.path(overflow: overflow), whole = path.last!.time, move = CAKeyframeAnimation(keyPath: "transform.translation.x")
@@ -154,10 +134,16 @@ final class ScrollingTitle: MenuBarLayer {
     }
 }
 
-/// The menu bar item: a quiet dog on the right, or one that barks on the left of the song's title.
+/// The menu bar item: a quiet dog, or one that barks on the left of the song's title.
+///
+/// macOS draws the menu bar in a process of its own. When an item changes its width, macOS slides it from its old left end
+/// to the new one, and `NSWindow.frame` tells nothing of that. So the dog always stands at the left end and never moves by itself:
+/// the slide carries it. Any movement added here would show up as a second one.
 @MainActor
 final class MenuBarStage {
     private static let side: CGFloat = 8, gap: CGFloat = 6
+    /// How long macOS takes for its slide, seen in a screen recording, and how long a title takes to go.
+    private static let slide = 0.4, fade = 0.15
     private let item: NSStatusItem
     /// The title beside a barking dog, or nil for the quiet dog: what should be there, and what is.
     private var wanted: String?, shown: String?
@@ -165,7 +151,6 @@ final class MenuBarStage {
     private(set) var dog: BarkingDog?
     private(set) var title: ScrollingTitle?
     private var moving: Task<Void, Never>?
-    private var moved: (any NSObjectProtocol)?
 
     init(_ item: NSStatusItem) { self.item = item }
 
@@ -175,18 +160,10 @@ final class MenuBarStage {
         self.isDimmed = isDimmed
         if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return standStill() }
         guard let dog else { return begin() }
-        // The dog itself answers at once.
-        if shown == nil { if moving == nil { dog.rest(isDimmed: isDimmed) } }
-        else if song == nil { if dog.isBarking { dog.rest(isDimmed: isDimmed) } }
-        else if moving == nil || isPatient { dog.bark() }
-        // What is under way looks at `wanted` again when it ends.
-        guard moving == nil, wanted != shown else { return }
-        if shown == nil { return settle() }
-        // Songs and pauses can follow each other quickly, so wait for the last word before anything moves.
-        isPatient = true
-        then(after: song == nil ? 0.5 : 0.2) { [self] in isPatient = false; settle() }
+        // The dog itself answers at once. What is under way looks at `wanted` again when it ends.
+        if song == nil { dog.rest(isDimmed: isDimmed) } else if shown != nil { dog.bark() }
+        if moving == nil { settle() }
     }
-    private var isPatient = false
 
     /// Something is wrong, so no dog at all.
     func warn() {
@@ -196,14 +173,13 @@ final class MenuBarStage {
         item.button?.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: appName)
     }
 
-    private var quietLength: CGFloat { Dog.quiet.size.width + Self.side * 2 }
-    private var right: CGFloat { item.length - Self.side }
-    private func space(_ song: String) -> CGFloat { song.isEmpty ? 0 : min(ScrollingTitle.measure(song), ScrollingTitle.width) + Self.gap }
-    private func place(_ song: String?) -> CGFloat { right - (song.map { space($0) + Dog.size.width } ?? Dog.quiet.size.width) }
+    private func length(_ song: String?) -> CGFloat {
+        guard let song else { return Dog.quiet.size.width + Self.side * 2 }
+        return Dog.size.width + Self.side * 2 + (song.isEmpty ? 0 : min(ScrollingTitle.measure(song), ScrollingTitle.width) + Self.gap)
+    }
 
     private func clear() {
-        moving?.cancel(); moving = nil; isPatient = false
-        moved.map(NotificationCenter.default.removeObserver); moved = nil
+        moving?.cancel(); moving = nil
         dog?.removeFromSuperview(); dog = nil
         title?.removeFromSuperview(); title = nil
         shown = nil
@@ -215,10 +191,10 @@ final class MenuBarStage {
         self.dog = dog
         button.title = ""
         button.image = Dog.blank(width: 1, describedAs: appName)
-        item.length = quietLength
+        item.length = length(nil)
         button.addSubview(dog)
         dog.rest(isDimmed: isDimmed)
-        put(dog, place(nil))
+        put(dog, Self.side)
         settle()
     }
 
@@ -235,72 +211,31 @@ final class MenuBarStage {
         }
     }
 
-    /// macOS changes the width with the left end in place, and moves the item back to its right end some 60 ms later.
-    /// Goes on in that very moment, so that nothing shows up in the wrong place in between.
-    private func resize(to length: CGFloat, _ step: @escaping @MainActor () -> Void) {
-        let window = item.button?.window, end = window?.frame.maxX ?? 0
-        let go = { @MainActor [self] in
-            moved.map(NotificationCenter.default.removeObserver); moved = nil
-            moving?.cancel(); moving = nil
-            step()
-        }
-        item.length = length
-        moved = NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: window, queue: nil) { _ in
-            MainActor.assumeIsolated { if let window, abs(window.frame.maxX - end) < 1 { go() } }
-        }
-        // In case it never moves.
-        then(after: 0.3, go)
-    }
-
+    /// The old title goes first, then the width changes. By then another song or pause may have come, and only the last one counts.
     private func settle() {
         guard dog != nil, wanted != shown else { return }
-        guard let song = wanted else { return leave() }
-        // Room is only given back in a pause: every change of width shows.
-        let needed = space(song) + Dog.size.width + Self.side * 2
-        needed > item.length ? resize(to: needed) { [self] in sing() } : sing()
+        guard let title else { return change() }
+        title.disappear(in: Self.fade)
+        then(after: Self.fade) { [self] in change() }
     }
 
-    /// The dog runs to its place beside the title, which shows up behind it. For the next song it takes only the steps it needs.
-    private func sing() {
-        // It may have changed in the meantime.
-        guard let dog, let button = item.button, let song = wanted else { return settle() }
-        guard space(song) + Dog.size.width + Self.side * 2 <= item.length else { return settle() }
-        let old = title, from = place(shown), to = place(song), way = Way(from: from - to)
-        old?.fade(in: false)
-        title = song.isEmpty ? nil : ScrollingTitle(song)
-        if let title {
-            button.addSubview(title)
-            put(title, right - title.bounds.width)
-            if old != nil { title.fade(in: true) }
-            title.run(from > to ? way : Way())
-        }
+    private func change() {
+        guard let dog, let button = item.button else { return }
+        title?.removeFromSuperview(); title = nil
+        let song = wanted ?? "", length = length(wanted), grows = length > item.length
+        shown = wanted
+        if wanted == nil { dog.rest(isDimmed: isDimmed) } else { dog.bark() }
         button.image?.accessibilityDescription = song.isEmpty ? appName : "\(appName)，\(song)"
-        shown = song
-        dog.bark()
-        put(dog, to)
-        dog.run(way)
-        then(after: way.time) { [self] in old?.removeFromSuperview(); settle() }
-    }
-
-    /// Already grey, the dog goes back to the right and the title goes with it.
-    private func leave() {
-        guard let dog else { return }
-        let from = place(shown), to = place(nil), way = Way(from: from - to, speed: 190)
-        title?.run(Way(to: to - from, speed: 190))
-        put(dog, to)
-        dog.run(way)
-        shown = nil
-        item.button?.image?.accessibilityDescription = appName
-        then(after: way.time) { [self] in
-            title?.removeFromSuperview(); title = nil
-            guard wanted == nil else { return settle() }
-            dog.isHidden = true
-            resize(to: quietLength) { [self] in
-                put(dog, place(nil))
-                dog.isHidden = false
-                settle()
-            }
+        if length != item.length { item.length = length }
+        if !song.isEmpty {
+            let title = ScrollingTitle(song)
+            self.title = title
+            button.addSubview(title)
+            put(title, Self.side + Dog.size.width + Self.gap)
+            // A wider item slides in from the right, over its neighbours, so its title waits until it is nearly there.
+            title.appear(after: grows ? Self.slide * 0.7 : 0)
         }
+        then(after: Self.slide) { [self] in settle() }
     }
 
     /// For people who asked macOS for less motion.

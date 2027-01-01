@@ -78,28 +78,15 @@ enum Scenes {
                 await until { engine.phase == .ready }
                 engine.play()
                 await pause(1); memory("playing, nothing opened")
+                // For a recording of just this part of the screen.
+                try? "\(Int(app.item.button!.window!.frame.maxX))".write(to: folder.appending(path: "right-end"), atomically: true, encoding: .utf8)
                 engine.next(); await pause(2)
                 print("button", app.item.button!.bounds, "dog", app.stage.dog?.frame as Any, "title", app.stage.title?.frame as Any)
-                // Where the dog is on the screen, and whether it ever jumps.
+                // macOS draws the menu bar itself, so only a screen recording shows how this looks (see MenuBarStage).
                 @MainActor func watch(_ name: String, _ seconds: Double, _ act: @MainActor () -> Void) async {
-                    let window = app.item.button!.window!, end = Date().addingTimeInterval(seconds)
-                    var last: CGFloat?, jump: CGFloat = 0, turns = 0, way: CGFloat = 0, hidden = 0, track: [Int] = []
-                    act()
-                    while Date() < end {
-                        await pause(0.008)
-                        guard let dog = app.stage.dog, !dog.isHidden else { hidden += 1; continue }
-                        // Both from what is drawn: the view and its animation arrive there together.
-                        guard let view = dog.layer?.presentation(), let ink = view.sublayers?.first else { continue }
-                        let shift = ink.value(forKeyPath: "transform.translation.x") as? CGFloat ?? 0
-                        let x = window.frame.minX + view.frame.minX + shift
-                        if let last, abs(x - last) > 0.3 {
-                            jump = max(jump, abs(x - last))
-                            let new: CGFloat = x > last ? 1 : -1
-                            if new != way { turns += 1; way = new; track.append(Int(last)) }
-                        }
-                        last = x
-                    }
-                    print("button \(name): largest step \(Int(jump)), moves \(turns), from \(track) to \(Int(last ?? 0)), hidden \(hidden * 8) ms, width \(app.item.length)")
+                    act(); await pause(seconds)
+                    let stage = app.stage
+                    print("button \(name): width \(app.item.length), dog at \(Int(stage.dog?.frame.minX ?? -1)), title \(stage.title?.title ?? "-")")
                 }
                 let stage = app.stage, song = engine.player.title
                 await watch("pause", 2.5) { engine.pause() }
