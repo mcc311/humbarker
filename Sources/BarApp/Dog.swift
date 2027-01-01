@@ -135,19 +135,20 @@ enum Dog {
     static func icon() {
         let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 186, yRadius: 186)
         NSGraphicsContext.saveGraphicsState()
-        let sh = NSShadow(); sh.shadowColor = .black.withAlphaComponent(0.28); sh.shadowBlurRadius = 24; sh.shadowOffset = NSSize(width: 0, height: -10); sh.set(); rgb(0xF2545B).setFill(); tile.fill()
+        // A shadow does not follow the scale of the drawing, so it gets its own.
+        let scale = NSGraphicsContext.current!.cgContext.ctm.a
+        let sh = NSShadow(); sh.shadowColor = .black.withAlphaComponent(0.28); sh.shadowBlurRadius = 24 * scale; sh.shadowOffset = NSSize(width: 0, height: -10 * scale); sh.set(); rgb(0xFFE03A).setFill(); tile.fill()
         NSGraphicsContext.restoreGraphicsState(); NSGraphicsContext.saveGraphicsState(); tile.addClip()
-        NSGradient(colors: [rgb(0xFFB35C), rgb(0xF9665E)])!.draw(in: tile, angle: 90)
         let t = NSAffineTransform(); t.translateX(by: 140, yBy: 232); t.scale(by: 0.85); t.concat()
-        let ink = rgb(0x3E1F3A), fur = rgb(0xFFF4E3)
+        let ink = rgb(0x111114), fur = NSColor.white
         // Every outline first and every filling after it, so the parts join without a line between them.
         ink.set(); legs.forEach { stroke($0, 94) }; stroke(tail(), 82); stroke(torso(), 52)
         fur.set(); legs.forEach { stroke($0, 42) }; stroke(tail(), 30); torso().fill()
-        ink.set(); stroke(ear(), 50); rgb(0x8A4B4F).setFill(); ear().fill()
+        ink.set(); stroke(ear(), 50); ear().fill()
         ink.set(); NSBezierPath(ovalIn: NSRect(x: 548, y: 66, width: 70, height: 60)).fill()
         NSBezierPath(ovalIn: NSRect(x: 418, y: 154, width: 42, height: 42)).fill()
         stroke(line(P(410,120), P(452,136)), 17)
-        NSColor.white.set(); barks().forEach { stroke($0, 36) }; let n = note(); n.0.fill(); stroke(n.1, 34)
+        barks().forEach { stroke($0, 36) }; let n = note(); n.0.fill(); stroke(n.1, 34)
         NSGraphicsContext.restoreGraphicsState()
     }
     #endif
