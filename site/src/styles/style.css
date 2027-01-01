@@ -1,5 +1,5 @@
 /* The dog in the menu bar is black lines on white. With it: the yellow of a tennis ball, and the blue of a record shop's wall. */
-:root { --ink: #111114; --soft: #5b5b63; --ball: #ffe03a; --wall: #2746f0; --paper: #f4f4f1; --pale: #cfcfc9; --coral: #2746f0; --tone: #7a45b5; --script: "PingFang TC", "Noto Sans TC"; color-scheme: light; }
+:root { --ink: #111114; --soft: #5b5b63; --ball: #ffe03a; --wall: #2746f0; --paper: #f4f4f1; --pale: #cfcfc9; --coral: #2746f0; --tone: #7a45b5; --script: "PingFang TC", "Noto Sans TC"; color-scheme: light only; }
 :root:lang(zh-Hans) { --script: "PingFang SC", "Noto Sans SC"; } :root:lang(ja) { --script: "Hiragino Sans", "Noto Sans JP"; } :root:lang(ko) { --script: "Apple SD Gothic Neo", "Noto Sans KR"; }
 * { box-sizing: border-box; min-width: 0; }
 html[lang=en] .legal [lang=zh-Hant], html[lang=zh-Hant] .legal [lang=en] { display: none !important; }
