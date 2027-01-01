@@ -55,7 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = shortcuts()
         item.button?.imagePosition = .imageLeading
         item.button?.target = self
-        item.button?.action = #selector(togglePanel)
+        item.button?.action = #selector(click)
+        item.button?.sendAction(on: [.leftMouseUp, .rightMouseDown])
         refresh()
         engine.start()
 
@@ -121,7 +122,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Panel
 
-    @objc private func togglePanel() {
+    @objc private func click() {
+        let event = NSApp.currentEvent
+        let isRight = event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true
+        isRight ? openMenu() : togglePanel()
+    }
+
+    func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(withTitle: "設定…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "結束 \(appName)", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        return menu
+    }
+
+    /// Only for this one click: an item that keeps a menu would open it on the left button too.
+    private func openMenu() {
+        panel?.close()
+        item.menu = makeMenu()
+        item.button?.performClick(nil)
+        item.menu = nil
+    }
+
+    private func togglePanel() {
         if let panel { return panel.close() }
         // The click that closes the panel also reaches the icon: do not open it again.
         if Date().timeIntervalSince(panelClosed) > 0.3 { openPanel() }
