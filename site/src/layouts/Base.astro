@@ -2,6 +2,7 @@
 import "../styles/style.css"
 import { names, path, site } from "../languages.js"
 import detect from "../scripts/detect.js?raw"
+import snap from "../shared/snap.js?raw"
 const { t } = Astro.props
 ---
 <!doctype html>
@@ -25,6 +26,7 @@ const { t } = Astro.props
 {[...Object.keys(names), "x-default"].map(code => <link rel="alternate" hreflang={code} href={site + path(code === "x-default" ? "en" : code)}>)}
 <link rel="icon" href="/assets/icon.png?v=2">
 {t.code === "en" && <script is:inline set:html={detect} />}
+<script is:inline set:html={snap} />
 </head>
 <body>
 <slot />
