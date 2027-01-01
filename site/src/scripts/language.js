@@ -11,7 +11,7 @@
   const show = () => {
     root.lang = chinese(code) ? "zh-Hant" : "en"
     for (const link of document.querySelectorAll("a.to-home")) link.href = code === "en" ? "./" : code + "/"
-    for (const link of document.querySelectorAll("a.to-legal")) link.search = code
+    for (const link of document.querySelectorAll('a[href^="privacy.html"], a[href^="terms.html"]')) link.search = code
   }
   show(); addEventListener("DOMContentLoaded", show)
   addEventListener("click", event => {
