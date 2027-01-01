@@ -1,0 +1,20 @@
+<!doctype html>
+<html><meta charset="utf-8">
+<link rel="stylesheet" href="../src/styles/style.css">
+<style>
+  body { width: 1200px; height: 630px; overflow: hidden; background: var(--ball); position: relative; }
+  .words { position: absolute; left: 72px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; } .words b { display: block; font-size: 40px; font-weight: 800; } .words h1 { margin: 26px 0 24px; font-size: 78px; line-height: 1.25; } .words p { font-size: 30px; line-height: 1.4; text-wrap: balance; }
+  .show { position: absolute; left: 610px; bottom: 62px; width: 520px; } .ledge, .record { font-size: 26px; } .ledge { width: 700px; }
+</style>
+<div class="words"><b>HumBarker</b><h1></h1><p></p></div>
+<div class="show"><div class="record"><i></i></div><div class="dog"><svg class="big" viewBox="-20 0 1020 640"></svg></div>
+<div class="ledge"><svg class="state" viewBox="0 0 24 24"><path class="two" d="M8 5v14M16 5v14"/></svg><img src="../public/assets/covers/crossing.svg" alt=""><b></b><i></i></div></div>
+<script>
+// share.swift fills in the words, taken from the page of each language
+function fill(language, title, intro, song) {
+  Dog.make(document.querySelector(".big"))(Dog.loud)
+  document.documentElement.lang = language
+  document.querySelector("h1").innerHTML = title; document.querySelector("p").innerHTML = intro; document.querySelector(".ledge b").textContent = song
+}
+</script>
+</html>

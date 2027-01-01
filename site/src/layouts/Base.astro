@@ -1,0 +1,31 @@
+---
+import "../styles/style.css"
+import { names, path, site } from "../languages.js"
+import detect from "../scripts/detect.js?raw"
+const { t } = Astro.props
+---
+<!doctype html>
+<html lang={t.code}>
+<head>
+<meta charset="utf-8">
+<title>{t.pageTitle}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content={t.description}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HumBarker">
+<meta property="og:url" content={site + path(t.code)}>
+<meta property="og:title" content={t.pageTitle}>
+<meta property="og:description" content={t.description}>
+<meta property="og:image" content={`${site}assets/share/${t.code}.png`}>
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href={site + path(t.code)}>
+{[...Object.keys(names), "x-default"].map(code => <link rel="alternate" hreflang={code} href={site + path(code === "x-default" ? "en" : code)}>)}
+<link rel="icon" href="/assets/icon.png?v=2">
+{t.code === "en" && <script is:inline set:html={detect} />}
+</head>
+<body>
+<slot />
+</body>
+</html>

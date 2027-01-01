@@ -1,0 +1,10 @@
+---
+// The record shelf
+import { covers } from "../languages.js"
+import Phrases from "./Phrases.astro"
+const { t } = Astro.props
+---
+<section class="band page shelf"><div class="wrap"><h2><Phrases text={t.shelf} /></h2>
+  <ul>
+    {covers.map(cover => <li><img src={`/assets/covers/${cover}.svg`} width="600" height="600" alt={t[cover + "Alt"]}><b>{t[cover]}</b><small>{t[cover + "By"]}</small></li>)}
+  </ul></div></section>

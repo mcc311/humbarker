@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro"
+import Hero from "../../components/Hero.astro"
+import Demo from "../../components/Demo.astro"
+import Shelf from "../../components/Shelf.astro"
+import Features from "../../components/Features.astro"
+import Ready from "../../components/Ready.astro"
+import { names, texts } from "../../languages.js"
+export const getStaticPaths = () => Object.keys(names).map(lang => ({ params: { lang: lang === "en" ? undefined : lang } }))
+const t = texts(Astro.params.lang ?? "en")
+---
+<Base {t}>
+<Hero {t} />
+<main>
+<Demo {t} />
+<Shelf {t} />
+<Features {t} />
+</main>
+<Ready {t} />
+<script>
+  import "../../scripts/steps.js"
+  import "../../scripts/page.js"
+</script>
+</Base>

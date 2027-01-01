@@ -1,0 +1,18 @@
+---
+// The last page: how to set it up, and the small print
+import Tribute from "./Tribute.astro"
+import Phrases from "./Phrases.astro"
+const { t } = Astro.props
+---
+<div class="band page ready" id="ready">
+  <section class="wrap">
+    <div class="how"><h2>{t.setup}</h2><ol>
+      <li><b><Phrases text={t.setup1} /></b></li>
+      <li><b><Phrases text={t.setup2} /></b></li>
+      <li><b><Phrases text={t.setup3} /></b></li>
+      <li class="extra"><b><Phrases text={t.setup4} /></b></li></ol></div>
+    <div class="card"><svg class="asleep big" viewBox="-20 0 680 640" aria-hidden="true"></svg><h3>{t.training}</h3><p>{t.notYet}</p>
+      <dl><div><dt>Mac</dt><dd><Phrases text={t.mac} /></dd></div><div><dt>Spotify</dt><dd>{t.premium}</dd></div></dl></div>
+  </section>
+  <footer><p>{t.unofficial}<br><Tribute lang={t.code} text={t.tribute} /></p><nav><a href={`/privacy.html?${t.code}`} hreflang={t.legal}>{t.privacy}</a><a href={`/terms.html?${t.code}`} hreflang={t.legal}>{t.terms}</a><a href="https://github.com/mcc311/humbarker">GitHub</a></nav></footer>
+</div>

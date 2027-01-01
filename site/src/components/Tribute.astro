@@ -1,0 +1,8 @@
+---
+// The six albums behind the covers
+const { lang, text } = Astro.props
+const sleeves = [["The Beatles", "Abbey Road"], ["Pink Floyd", "The Dark Side of the Moon"], ["Nirvana", "Nevermind"], ["Daft Punk", "Random Access Memories"], ["David Bowie", "Aladdin Sane"], ["Joy Division", "Unknown Pleasures"]]
+const [before, after] = text.split("%"), asian = ["zh-Hant", "zh-Hans", "ja"].includes(lang), [open, close] = lang === "ja" ? "『』" : "《》"
+const names = sleeves.map(([artist, album]) => asian ? `<span class="phrase">${artist}${open}${album}${close}</span>` : `${artist} <i>${album}</i>`).join(asian ? "、" : ", ")
+---
+{before}<Fragment set:html={names} />{after}

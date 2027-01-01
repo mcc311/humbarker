@@ -1,0 +1,21 @@
+---
+// The first page: the dog stands on a very large menu bar
+import Languages from "./Languages.astro"
+import Phrases from "./Phrases.astro"
+const { t } = Astro.props
+---
+<header class="hero page">
+  <nav class="top"><a class="logo" href="./"><svg class="mark mini" viewBox="0 0 986 634" aria-hidden="true"></svg>HumBarker</a><Languages lang={t.code} label={t.language} /></nav>
+  <div class="main">
+    <div class="copy">
+      <h1><Phrases text={t.title} /></h1>
+      <p><Phrases text={t.intro} /></p>
+      <a class="button" href="#steps">{t.button}</a>
+    </div>
+    <div class="show">
+      <div class="record" aria-hidden="true"><i></i></div><div class="notes" aria-hidden="true"></div>
+      <button class="dog" type="button" aria-pressed="true"><svg class="big" viewBox="-20 0 1020 640" aria-hidden="true"></svg><span class="sr">{t.toggle}</span></button>
+      <div class="ledge" aria-hidden="true"><svg class="state" viewBox="0 0 24 24"><path class="two" d="M8 5v14M16 5v14"/><path class="one" d="M8 4.500v15l12-7.500z"/></svg><img src="/assets/covers/crossing.svg" alt=""><b>{t.crossing}</b><i></i></div>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,26 @@
+---
+// The demo: a song starts, the player opens, and the search finds the next song. scripts/steps.js moves it.
+import Status from "../shared/Status.astro"
+const { t } = Astro.props
+---
+<section class="steps" id="steps"><i class="stop"></i><div class="stage">
+  <div class="desk" aria-hidden="true">
+    <div class="bar"><i class="shell"></i><svg class="mini" viewBox="0 0 986 634" aria-hidden="true"></svg><span class="title">{t.crossing}</span><span class="title">{t.prism}</span><span class="title">{t.pool}</span><Status /></div>
+    <div class="panel">
+      <div class="head"><svg class="glassy" viewBox="0 0 20 20"><circle cx="8.500" cy="8.500" r="6"/><path d="M13 13l5 5"/></svg><span class="typed" data-text={t.typed}></span><span class="hint">{t.search}</span><i class="caret"></i><svg class="fold" viewBox="0 0 20 20"><path d="M4 13l6-6 6 6"/></svg></div>
+      <div class="list recent"><h4>{t.recent}</h4><div class="row on"><img src="/assets/covers/prism.svg" alt=""><b>{t.prism}</b><small>{t.prismBy}</small><svg class="bars" viewBox="0 0 16 16"><path d="M2 6v4M6 2v12M10 4v8M14 6.500v3"/></svg></div><div class="row"><img src="/assets/covers/crossing.svg" alt=""><b>{t.crossing}</b><small>{t.crossingBy}</small><span class="len">4:19</span></div><div class="row"><img src="/assets/covers/bolt.svg" alt=""><b>{t.bolt}</b><small>{t.boltBy}</small><span class="len">5:06</span></div><h4>{t.playlists}</h4><div class="row"><img src="/assets/covers/helmet.svg" alt=""><b>{t.playlist}</b><small>{t.me}</small><span class="len">›</span></div></div>
+      <div class="list found"><h4>{t.top}</h4><div class="row"><img src="/assets/covers/pool.svg" alt=""><b>{t.pool}</b><small>{t.poolBy}</small><span class="len">5:01</span><svg class="bars" viewBox="0 0 16 16"><path d="M2 6v4M6 2v12M10 4v8M14 6.500v3"/></svg><kbd class="key">{t.returnKey}</kbd></div><h4>{t.songs}</h4><div class="row"><img src="/assets/covers/helmet.svg" alt=""><b>{t.helmet}</b><small>{t.helmetBy}</small><span class="len">6:09</span></div><div class="row"><img src="/assets/covers/crossing.svg" alt=""><b>{t.crossing}</b><small>{t.crossingBy}</small><span class="len">4:19</span></div><div class="row"><img src="/assets/covers/ridge.svg" alt=""><b>{t.ridge}</b><small>{t.ridgeBy}</small><span class="len">3:31</span></div></div>
+      <div class="now"><img class="cover" src="/assets/covers/crossing.svg" alt=""><img class="cover" src="/assets/covers/prism.svg" alt=""><img class="cover" src="/assets/covers/pool.svg" alt=""><span class="name"><b>{t.crossing}</b><small>{t.crossingBy}</small></span><span class="name"><b>{t.prism}</b><small>{t.prismBy}</small></span><span class="name"><b>{t.pool}</b><small>{t.poolBy}</small></span>
+        <svg class="prev" viewBox="0 0 19 16"><path d="M1 2.500v11L9.500 8zM9.500 2.500v11L18 8z" transform="matrix(-1 0 0 1 19 0)"/></svg><span class="play"><svg class="pause" viewBox="0 0 24 24"><path d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/></svg><svg class="go" viewBox="0 0 24 24"><path d="M8 4.500v15l12-7.500z"/></svg></span><svg class="next" viewBox="0 0 19 16"><path d="M1 2.500v11L9.500 8zM9.500 2.500v11L18 8z"/></svg>
+        <span class="line"><i class="fill"></i></span><svg class="more" viewBox="0 0 20 20"><circle cx="8.500" cy="8.500" r="6"/><path d="M13 13l5 5"/></svg>
+      </div>
+      <div class="tools"><svg viewBox="0 0 24 24"><path d="M12 20S3.500 14.500 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 5.500-8.500 11-8.500 11z"/></svg><svg viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c1.800 0 3-1.300 4-2.800M13.500 9.800c1-1.500 2.200-2.800 4-2.800H21M18.500 4.500L21 7l-2.500 2.500M18.500 14.500L21 17l-2.500 2.500"/></svg><svg viewBox="0 0 24 24"><path d="M4 12v-1.500A3.500 3.500 0 0 1 7.500 7H19M16.500 4.500L19 7l-2.500 2.500M20 12v1.500a3.500 3.500 0 0 1-3.500 3.500H5M7.500 14.500L5 17l2.500 2.500"/></svg><span></span><svg viewBox="0 0 24 24"><path d="M3 18h11M5 15V6.500h14V9M16 11.500h5v8h-5z"/></svg><svg viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4zM15 9.500a4 4 0 0 1 0 5M17.500 7a7.500 7.500 0 0 1 0 10"/></svg><svg viewBox="0 0 24 24"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3.200"/></svg></div>
+    </div>
+    <i class="click"></i><svg class="cursor" viewBox="0 0 18 26"><path d="M1.500 1.500v19l4.600-4.300 3 7.300 3.300-1.400-3-7.100h6.200z"/></svg>
+  </div>
+  <div class="words"><h2>{t.steps}</h2><ol>
+    <li><h3>{t.play}</h3><p>{t.playText}</p></li>
+    <li><h3>{t.skip}</h3><p>{t.skipText}</p></li>
+    <li><h3>{t.find}</h3><p>{t.findText}</p></li>
+  </ol></div>
+</div></section>

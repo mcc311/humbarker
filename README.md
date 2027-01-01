@@ -50,6 +50,13 @@ key 只負責讓這台 Mac 出聲。Soloist 不能搜尋，所以要另外用 Cl
 
 第一次先執行 `xcrun notarytool store-credentials notary` 登入 Apple。之後每次執行 `scripts/release.sh`，就會簽章、送公證，做出 `dist/release/HumBarker-<版本>.dmg`。GitHub 的發佈標籤要寫成 `v<版本>`，app 靠它判斷有沒有新版。
 
+## 網站
+
+[humbarker.mcc311.me](https://humbarker.mcc311.me/) 在 `site/`，用 Astro 寫成，隱私權政策和使用條款也在裡面。
+
+    cd site && npm install
+    npx astro dev               # 邊改邊看
+
 ## 授權
 
 程式碼採用 [MIT 授權](LICENSE)。Soloist 和 Spotify 的內容屬於 Spotify，不在授權範圍內。
