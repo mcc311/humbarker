@@ -1,5 +1,5 @@
 import { Dog } from "../shared/dog.js"
-import "../shared/stories.js"
+import "../shared/features.js"
 import "../shared/edges.js"
 
 // The language menu. The choice is remembered for the next visit.

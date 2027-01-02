@@ -1,12 +1,13 @@
 import { Dog } from "../shared/dog.js"
+import { scenes } from "../shared/stories.js"
 
 // A song starts, a click opens the player, and the search finds the next one. It also runs backwards.
 (() => {
-  const section = document.getElementById("steps"), $ = selector => section.querySelector(selector), all = selector => [...section.querySelectorAll(selector)]
+  const section = document.getElementById("steps"), stage = section.querySelector(".stage"), $ = selector => stage.querySelector(selector), all = selector => [...stage.querySelectorAll(selector)]
   const drawDog = Dog.make($(".bar .mini"))
   if (Dog.still) { drawDog(Dog.loud); return }
   section.classList.add("live"); document.documentElement.classList.add("snap")
-  const shell = $(".shell"), stage = $(".stage"), desk = $(".desk"), words = $(".words"), steps = all("li")
+  const shell = $(".shell"), desk = $(".desk"), words = $(".words"), steps = all("li")
   const small = $(".bar .mini"), titles = all(".bar .title"), panel = $(".panel"), covers = all(".now .cover"), artists = all(".now .name"), fill = $(".fill"), line = $(".line")
   const moving = { ".cover": [[10, 8], [16, 372]], ".name": [[60, 11], [66, 375]], ".prev": [[193, 15], [227, 381]], ".play": [[226, 10], [259, 375]], ".next": [[266, 15], [299, 381]], ".line": [[26, 54], [18, 431]] }
   const pause = $(".pause"), play = $(".go"), more = $(".more"), head = $(".head"), tools = $(".tools"), recent = $(".recent"), found = $(".found"), typed = $(".typed"), hint = $(".hint"), caret = $(".caret"), first = $(".found .row"), key = $(".key"), cursor = $(".cursor"), ring = $(".click")
@@ -25,7 +26,7 @@ import { Dog } from "../shared/dog.js"
   let sharp, W, H, tall, size, zoom, side, widths = [], CUT, end
   function measure() {
     W = stage.clientWidth; H = stage.clientHeight
-    tall = W < 760 || W < H * .9; section.classList.toggle("tall", tall)
+    tall = W <= 760 || W < H * .9; section.classList.toggle("tall", tall)
     const edge = tall ? 24 : Math.max(W * .06, (W - 1240) / 2)
     zoom = tall ? Math.min((H * .675 - 84) / TALL, (W - 32) / WIDE) : Math.min(H * .84 / TALL, W * .42 / WIDE)
     const middle = tall ? W / 2 : Math.min(W * .74, edge + 1240 * .76)
@@ -94,64 +95,25 @@ import { Dog } from "../shared/dog.js"
     ring.style.transform = `translate(${px}px,${py}px) scale(${.3 + hit})`; show(ring, 1 - hit)
   }
 
-  // It plays by itself from the first step to the last. The dots, the arrow and a sideways swipe are for going at one's own pace.
-  const HOLD = 1.2, last = ends.length - 1, begin = index => index ? ends[index - 1] : 0
+  // It plays by itself from the first step to the last, one at a time (stories.js). Each step starts right where it has something to show.
+  const SPEED = 1.15, HOLD = 1.2
+  const enter = index => [0, 3.2, 7][index]
   const top = () => section.getBoundingClientRect().top
-  let now = 0, step = 0, auto = true, rewind = false, held = 0, before = 0, running = false
-  const controls = document.createElement("div"), named = element => (element.querySelector(`[lang="${document.documentElement.lang}"]`) || element).textContent, names = index => named(steps[index].querySelector("h3"))
-  controls.className = "controls"; controls.setAttribute("role", "group");
-  controls.innerHTML = steps.map(() => '<button type="button" class="dot"><i><b></b></i></button>').join("") + '<button type="button" class="onward"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M5 12h14M13 6l6 6-6 6"/><path class="down" d="M12 5v14M6 13l6 6 6-6"/></svg></button>'
-  stage.append(controls)
-  const dots = [...controls.querySelectorAll(".dot")], onward = controls.querySelector(".onward")
-  function label() {
-    controls.setAttribute("aria-label", named(section.querySelector("h2"))); onward.setAttribute("aria-label", step === last ? named(section.nextElementSibling.querySelector("h2")) : names(step + 1))
-    dots.forEach((dot, index) => dot.setAttribute("aria-label", names(index)))
-  }
-  let labelled = -1
-  function mark() {
-    if (labelled !== step) { labelled = step; label() }
-    dots.forEach((dot, index) => {
-      dot.classList.toggle("here", index === step)
-      dot.querySelector("b").style.transform = `scaleX(${index === step ? clamp((now - begin(index)) / (ends[index] - begin(index))) : 0})`
-    })
-    onward.classList.toggle("done", step === last)
-  }
-  function playStep(index) { step = Math.min(last, Math.max(0, index)); auto = false; held = 0; rewind = now > begin(step) + .01; wake() }
-  dots.forEach((dot, index) => { dot.onclick = () => playStep(index) })
-  const next = () => step === last ? turn(pages.scrollTop, true) : playStep(step + 1)   // after the last step, the next page
-  onward.onclick = next
-
-  function frame(time) {
-    const seconds = Math.min(.05, (time - before) / 1000), away = Math.abs(top()) / H; before = time
-    if (away > .98 && now) { now = step = held = 0; auto = true; rewind = false; draw(0); mark() }   // ready for the next visit
-    let busy = away < .15
-    if (busy && rewind) { now = Math.max(begin(step), now - 8 * seconds); rewind = now > begin(step) }
-    else if (busy && now < ends[step]) now = Math.min(ends[step], now + (now < begin(step) - .01 ? 5 : 1.15) * seconds)
-    else if (busy && auto && step < last) { held += seconds; if (held > HOLD) { step++; held = 0 } }
-    else busy = false
-    if (busy) { draw(now); mark(); requestAnimationFrame(frame) } else running = false
-  }
-  setInterval(() => { if (barks && !document.hidden && Math.abs(top()) < H) drawDog(Dog.at(performance.now())) }, 160)
+  let now = 0
   // Nothing is shown until the section before it has almost left the screen
-  function arrive() { desk.style.opacity = words.style.opacity = controls.style.opacity = 1 - ease(top() / H, .04, .3) }
-  function wake() { arrive(); if (!running) { running = true; before = performance.now(); requestAnimationFrame(frame) } }
-  new MutationObserver(label).observe(document.documentElement, { attributeFilter: ["lang"] })
-  function reset() { measure(); arrive(); draw(now); mark(); wake() }
+  function arrive() { desk.style.opacity = words.style.opacity = 1 - ease(top() / H, .04, .3) }
+  function reset() { measure(); arrive(); draw(now) }
   reset(); document.fonts?.ready.then(reset)
-  addEventListener("scroll", wake, { passive: true, capture: true }); addEventListener("resize", reset)
-
-  let finger
-  stage.addEventListener("touchstart", event => { finger = event.touches.length === 1 ? event.touches[0] : null }, { passive: true })
-  stage.addEventListener("touchend", event => {
-    if (!finger) return
-    const x = event.changedTouches[0].clientX - finger.clientX, y = event.changedTouches[0].clientY - finger.clientY; finger = null
-    if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.5) { if (x < 0) next(); else playStep(step - 1) }
-  }, { passive: true })
+  addEventListener("scroll", arrive, { passive: true, capture: true }); addEventListener("resize", reset)
+  setInterval(() => { if (barks && !document.hidden && Math.abs(top()) < H) drawDog(Dog.at(performance.now())) }, 160)
+  const story = scenes({
+    section, stage, headings: steps.map(step => step.querySelector("h3")), time: index => 1000 * ((ends[index] - enter(index)) / SPEED + HOLD),
+    play(index, passed) { const t = Math.min(ends[index], enter(index) + passed / 1000 * SPEED); if (t !== now) draw(now = t) },
+  })
   addEventListener("keydown", event => {
     if (Math.abs(top()) > H / 2 || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.("select, input")) return
-    if (event.key === "ArrowRight") next(); else if (event.key === "ArrowLeft") playStep(step - 1)
+    if (event.key === "ArrowRight") story.move(1); else if (event.key === "ArrowLeft") story.move(-1)
   })
-  if (location.hash) document.querySelector(location.hash)?.scrollIntoView()
 
   // One notch of a mouse wheel is too short to reach the next page by itself, so it gets a push
   const pages = document.body
@@ -162,7 +124,7 @@ import { Dog } from "../shared/dog.js"
     if (next !== undefined) pages.scrollTo({ top: next, behavior: "smooth" })
   }
   addEventListener("wheel", event => {
-    if (event.ctrlKey) return
+    if (event.ctrlKey || event.defaultPrevented) return   // the demo took it for a step
     if (!quiet) { start = pages.scrollTop; turned = 0 }
     turned += event.deltaY; clearTimeout(quiet)
     quiet = setTimeout(() => {
@@ -175,6 +137,7 @@ import { Dog } from "../shared/dog.js"
     if (event.target !== document.body || event.metaKey || event.ctrlKey || event.altKey) return
     const down = ["PageDown", "ArrowDown"].includes(event.key) || event.key === " " && !event.shiftKey
     if (!down && !["PageUp", "ArrowUp", " "].includes(event.key)) return
-    event.preventDefault(); if (!event.repeat) turn(pages.scrollTop, down)
+    event.preventDefault(); if (event.repeat) return
+    if (Math.abs(top()) < H / 2) story.move(down ? 1 : -1); else turn(pages.scrollTop, down)
   })
 })()
