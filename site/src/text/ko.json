@@ -1,7 +1,7 @@
 {
   "language": "언어",
   "pageTitle": "HumBarker: Mac 메뉴 막대의 Spotify 플레이어",
-  "description": "HumBarker는 Mac 메뉴 막대에 사는 작은 플레이어예요. 내 Spotify Premium 계정으로 음악을 듣고, 곡 제목 옆에서 강아지 멍이가 짖어요. 비공식 앱이에요.",
+  "description": "Mac 메뉴 막대에서 쓰는 무료 오픈 소스 Spotify 플레이어예요. 내 Spotify Premium 계정으로 음악을 듣고, 곡 제목 옆에서 강아지 멍이가 짖어요. 비공식 앱이에요.",
   "title": "멍이가 짖으면, 음악이 나오는 중",
   "intro": "Mac 메뉴 막대에 사는 Spotify 플레이어. 겨우 1.3MB예요.",
   "button": "사용법 보기",

@@ -1,7 +1,7 @@
 {
   "language": "Langue",
   "pageTitle": "HumBarker : un lecteur Spotify dans la barre des menus du Mac",
-  "description": "HumBarker est un petit lecteur dans la barre des menus de votre Mac. Il utilise votre propre compte Spotify Premium, et un chien nommé Ouafi aboie à côté du titre. Non officiel.",
+  "description": "Lecteur Spotify gratuit et open source pour la barre des menus du Mac, avec un chien, Ouafi, qui aboie à côté du titre. Spotify Premium requis. Non officiel.",
   "title": "Quand Ouafi aboie, la musique joue",
   "intro": "Un lecteur Spotify dans la barre des menus de votre Mac. Seulement 1,3 Mo.",
   "button": "Voir comment ça marche",

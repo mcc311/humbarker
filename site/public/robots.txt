@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://humbarker.mcc311.me/sitemap.xml
